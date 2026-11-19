@@ -12,12 +12,12 @@
  *   declaration  → ( INPUT | OUTPUT ) IDENTIFIER ( "," IDENTIFIER )* ";"
  *   assignment   → IDENTIFIER "=" or_expr ";"
  *   or_expr      → xor_expr  ( ( OR  | NOR  ) xor_expr )*
- *   xor_expr     → and_expr  ( XOR and_expr )*
+ *   xor_expr     → and_expr  ( ( XOR | XNOR ) and_expr )*
  *   and_expr     → not_expr  ( ( AND | NAND ) not_expr )*
  *   not_expr     → NOT not_expr | primary
  *   primary      → IDENTIFIER | CONSTANT | "(" or_expr ")"
  *
- * Operator precedence:  NOT  >  AND/NAND  >  XOR  >  OR/NOR
+ * Operator precedence:  NOT  >  AND/NAND  >  XOR/XNOR  >  OR/NOR
  *
  * Error recovery ("panic mode"): when a statement has a syntax error we
  * record it, skip tokens up to the next ";" and continue parsing, so the
@@ -151,7 +151,7 @@ function parse(tokens) {
   }
 
   const parseAnd = binaryLevel(parseNot, ["AND", "NAND"]);
-  const parseXor = binaryLevel(parseAnd, ["XOR"]);
+  const parseXor = binaryLevel(parseAnd, ["XOR", "XNOR"]);
   const parseOr = binaryLevel(parseXor, ["OR", "NOR"]);
 
   const ast = parseProgram();

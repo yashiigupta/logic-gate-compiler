@@ -16,7 +16,7 @@
  */
 
 // Reserved words of the language (case-insensitive: "and" == "AND").
-const KEYWORDS = ["INPUT", "OUTPUT", "AND", "OR", "NOT", "XOR", "NAND", "NOR"];
+const KEYWORDS = ["INPUT", "OUTPUT", "AND", "OR", "NOT", "XOR", "XNOR", "NAND", "NOR"];
 
 // Single-character symbols and their token types.
 const SYMBOLS = {
