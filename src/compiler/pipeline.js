@@ -31,6 +31,7 @@ function compile(source) {
     ir: [],
     optimized: [],
     optimizationLog: [],
+    minimized: null,     // Quine–McCluskey result per output
     output: null,        // code generation result
   };
 
@@ -72,6 +73,8 @@ function compile(source) {
   const opt = optimize(result.ir, outputNames);
   result.optimized = opt.code;
   result.optimizationLog = opt.log;
+  const inputNames = sem.symbols.filter((s) => s.kind === "input").map((s) => s.name);
+  result.minimized = minimizeOutputs(result.optimized, inputNames, outputNames);
   result.status.optimizer = "ok";
 
   // Phase 6 — Code generation
