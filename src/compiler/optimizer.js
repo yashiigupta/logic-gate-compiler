@@ -13,6 +13,7 @@
  *       x OR x            →  x              (idempotent law)
  *       x XOR x           →  0
  *       NOT (NOT x)       →  x              (double negation)
+ *       x AND NOT x       →  0              (complement law)
  *       t1 = a ; y = t1   →  y = a          (copy propagation)
  *
  *  2. Common sub-expression elimination (CSE)
@@ -80,6 +81,13 @@ function simplify(op, args, definitions) {
     if (op === "XOR") return { op: "COPY", args: ["0"], reason: "x XOR x = 0" };
     if (op === "XNOR") return { op: "COPY", args: ["1"], reason: "x XNOR x = 1" };
     return withNot(x, `x ${op} x = NOT x`, definitions);
+  }
+
+  // Complement law: one operand is the negation of the other
+  const negates = (p, q) => definitions[q] && definitions[q].op === "NOT" && definitions[q].args[0] === p;
+  if (negates(x, y) || negates(y, x)) {
+    const value = { AND: "0", OR: "1", XOR: "1", XNOR: "0", NAND: "1", NOR: "0" }[op];
+    return { op: "COPY", args: [value], reason: `complement law: x ${op} NOT x = ${value}` };
   }
 
   // One constant operand

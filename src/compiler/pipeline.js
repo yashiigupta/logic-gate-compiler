@@ -75,6 +75,16 @@ function compile(source) {
   result.optimizationLog = opt.log;
   const inputNames = sem.symbols.filter((s) => s.kind === "input").map((s) => s.name);
   result.minimized = minimizeOutputs(result.optimized, inputNames, outputNames);
+  for (const f of result.minimized.functions) {
+    if (f.sop !== "0" && f.sop !== "1") continue;
+    const sym = sem.symbols.find((s) => s.name === f.output);
+    result.warnings.push({
+      phase: "Optimization",
+      message: `Output '${f.output}' is always ${f.sop}: it does not depend on any input`,
+      line: sym.assignedAt ?? sym.declaredAt,
+      col: 1,
+    });
+  }
   result.status.optimizer = "ok";
 
   // Phase 6 — Code generation
