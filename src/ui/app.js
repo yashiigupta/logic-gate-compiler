@@ -6,6 +6,13 @@
 const $ = (id) => document.getElementById(id);
 let lastResult = null;
 let activeTab = "tokens";
+let activeTarget = "verilog";
+
+const TARGETS = {
+  verilog: { label: "Verilog", file: "circuit.v",   note: "Synthesizable Verilog module (continuous assignments)." },
+  vhdl:    { label: "VHDL",    file: "circuit.vhd", note: "IEEE std_logic_1164 entity with a dataflow architecture." },
+  c:       { label: "C",       file: "circuit.c",   note: "C simulator: compile with  cc circuit.c && ./a.out  to print the truth table." },
+};
 
 // Which tab shows each phase, and which phase each tab belongs to.
 const PHASE_TAB = { lexer: "tokens", parser: "ast", semantic: "symbols", ir: "ir", optimizer: "optimized", codegen: "target" };
@@ -72,6 +79,23 @@ function showTab(tab) {
     return;
   }
   $("panel").innerHTML = RENDERERS[tab](r);
+  if (tab === "target") bindTargetBar(r);
+}
+
+function bindTargetBar(r) {
+  document.querySelectorAll("[data-target]").forEach((b) => (b.onclick = () => { activeTarget = b.dataset.target; showTab("target"); }));
+  const code = r.output[activeTarget];
+  $("copyCode").onclick = async () => {
+    try { await navigator.clipboard.writeText(code); $("copyCode").textContent = "Copied ✔"; }
+    catch { $("copyCode").textContent = "Copy failed"; }
+  };
+  $("downloadCode").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+    a.download = TARGETS[activeTarget].file;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 }
 
 const table = (headers, rows) =>
@@ -117,10 +141,17 @@ const RENDERERS = {
       `<h4>What changed</h4>${log}`;
   },
 
-  target: (r) =>
-    `<h3>Phase 6 · Code Generation: Verilog (target code)</h3>` +
-    `<p class="note">A synthesizable hardware description generated from the optimized IR.</p>` +
-    codeBlock(r.output.verilog.split("\n")),
+  target: (r) => {
+    const t = TARGETS[activeTarget];
+    const buttons = Object.entries(TARGETS).map(([id, x]) =>
+      `<button class="seg ${id === activeTarget ? "active" : ""}" data-target="${id}">${x.label}</button>`).join("");
+    return `<h3>Phase 6 · Code Generation: ${t.label} (target code)</h3>` +
+      `<div class="target-bar"><div class="segmented">${buttons}</div>` +
+      `<span class="spacer"></span><button class="ghost" id="copyCode">Copy</button>` +
+      `<button class="ghost" id="downloadCode">Download ${t.file}</button></div>` +
+      `<p class="note">${t.note} Generated from the optimized IR.</p>` +
+      codeBlock(r.output[activeTarget].split("\n"));
+  },
 
   truth: (r) => {
     const t = r.output.truthTable;
