@@ -25,7 +25,7 @@
  */
 
 const isConstant = (arg) => arg === "0" || arg === "1";
-const COMMUTATIVE = ["AND", "OR", "XOR", "NAND", "NOR"];
+const COMMUTATIVE = ["AND", "OR", "XOR", "XNOR", "NAND", "NOR"];
 
 function optimize(code, outputNames) {
   const outputs = new Set(outputNames);
@@ -78,6 +78,7 @@ function simplify(op, args, definitions) {
   if (x === y) {
     if (op === "AND" || op === "OR") return { op: "COPY", args: [x], reason: `idempotent law: x ${op} x = x` };
     if (op === "XOR") return { op: "COPY", args: ["0"], reason: "x XOR x = 0" };
+    if (op === "XNOR") return { op: "COPY", args: ["1"], reason: "x XNOR x = 1" };
     return withNot(x, `x ${op} x = NOT x`, definitions);
   }
 
@@ -90,6 +91,7 @@ function simplify(op, args, definitions) {
     AND:  { 0: ["COPY", "0", "annihilator law: x AND 0 = 0"], 1: ["COPY", v, "identity law: x AND 1 = x"] },
     OR:   { 1: ["COPY", "1", "annihilator law: x OR 1 = 1"],  0: ["COPY", v, "identity law: x OR 0 = x"] },
     XOR:  { 0: ["COPY", v, "x XOR 0 = x"],                   1: ["NOT", v, "x XOR 1 = NOT x"] },
+    XNOR: { 1: ["COPY", v, "x XNOR 1 = x"],                  0: ["NOT", v, "x XNOR 0 = NOT x"] },
     NAND: { 0: ["COPY", "1", "x NAND 0 = 1"],                1: ["NOT", v, "x NAND 1 = NOT x"] },
     NOR:  { 1: ["COPY", "0", "x NOR 1 = 0"],                 0: ["NOT", v, "x NOR 0 = NOT x"] },
   };

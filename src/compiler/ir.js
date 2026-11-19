@@ -15,7 +15,7 @@
  *     out = t1 OR t2
  *
  * Each instruction is stored as an object:  { dest, op, args }
- *   op   : AND | OR | XOR | NAND | NOR | NOT | COPY
+ *   op   : AND | OR | XOR | XNOR | NAND | NOR | NOT | COPY
  *   args : signal names, temporaries (t1, t2...) or constants "0"/"1"
  *
  * This file also contains a tiny IR INTERPRETER (runIR) which executes the
@@ -76,6 +76,7 @@ function evaluateOp(op, [a, b]) {
     case "AND":  return a & b;
     case "OR":   return a | b;
     case "XOR":  return a ^ b;
+    case "XNOR": return (a ^ b) ? 0 : 1;
     case "NAND": return (a & b) ? 0 : 1;
     case "NOR":  return (a | b) ? 0 : 1;
   }

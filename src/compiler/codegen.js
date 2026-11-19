@@ -24,6 +24,7 @@ function generateVerilog(code, inputs, outputs) {
       case "AND":  return `${a} & ${b}`;
       case "OR":   return `${a} | ${b}`;
       case "XOR":  return `${a} ^ ${b}`;
+      case "XNOR": return `~(${a} ^ ${b})`;
       case "NAND": return `~(${a} & ${b})`;
       case "NOR":  return `~(${a} | ${b})`;
     }
