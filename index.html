@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Logic Gate Compiler</title>
   <link rel="stylesheet" href="src/ui/style.css" />
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    document.documentElement.dataset.theme = localStorage.getItem("lgc-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
 </head>
 <body>
   <header>
+    <button id="themeBtn" class="theme-btn" title="Toggle dark mode">🌓</button>
     <h1>⚡ Logic Gate Compiler</h1>
     <p>Write boolean logic, watch every compiler phase, get a truth table, a circuit and Verilog.</p>
   </header>

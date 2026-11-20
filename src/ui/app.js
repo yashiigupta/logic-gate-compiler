@@ -34,6 +34,11 @@ function init() {
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
   $("shareBtn").onclick = shareLink;
+  $("themeBtn").onclick = () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("lgc-theme", next);
+  };
   $("source").value = loadFromHash() ?? EXAMPLES[0].code;
   run();
 }
