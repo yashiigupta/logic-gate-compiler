@@ -27,7 +27,8 @@ function init() {
   $("compileBtn").onclick = run;
 
   let timer;
-  $("source").oninput = () => { clearTimeout(timer); timer = setTimeout(run, 400); };
+  $("source").oninput = () => { renderGutter(); clearTimeout(timer); timer = setTimeout(run, 400); };
+  $("source").onscroll = () => ($("gutter").scrollTop = $("source").scrollTop);
   $("source").onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run(); };
 
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
@@ -59,6 +60,7 @@ async function shareLink() {
 
 function run() {
   lastResult = compile($("source").value);
+  renderGutter();
   renderPipeline(lastResult);
   renderMessages(lastResult);
   showTab(activeTab);
@@ -76,15 +78,45 @@ function renderPipeline(r) {
   $("pipeline").querySelectorAll(".chip").forEach((c) => (c.onclick = () => showTab(c.dataset.tab)));
 }
 
+/* ---------------- editor gutter ---------------- */
+
+// Line numbers next to the editor; lines with errors/warnings are marked.
+function renderGutter() {
+  const count = $("source").value.split("\n").length;
+  const marks = {};
+  if (lastResult) {
+    lastResult.warnings.forEach((w) => (marks[w.line] = "warn"));
+    lastResult.errors.forEach((e) => (marks[e.line] = "err"));
+  }
+  $("gutter").innerHTML = Array.from({ length: count }, (_, i) =>
+    `<span class="${marks[i + 1] || ""}">${i + 1}</span>`).join("\n");
+  $("gutter").scrollTop = $("source").scrollTop;
+}
+
+// Put the cursor at (line, col) in the editor.
+function jumpTo(line, col) {
+  const lines = $("source").value.split("\n");
+  let offset = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) offset += lines[i].length + 1;
+  offset += Math.max(0, col - 1);
+  const ta = $("source");
+  ta.focus();
+  ta.setSelectionRange(offset, offset + 1);
+  ta.scrollTop = Math.max(0, (line - 4) * 21);
+}
+
 function renderMessages(r) {
   const item = (m, cls) =>
-    `<div class="msg ${cls}"><span class="badge">${m.phase}</span> Line ${m.line}, Col ${m.col}: ${esc(m.message)}</div>`;
+    `<div class="msg ${cls}" data-line="${m.line}" data-col="${m.col}" title="Click to jump to this location">` +
+    `<span class="badge">${m.phase}</span> Line ${m.line}, Col ${m.col}: ${esc(m.message)}</div>`;
   let html = r.errors.map((e) => item(e, "error")).join("") + r.warnings.map((w) => item(w, "warning")).join("");
   if (!r.errors.length) {
     const s = r.output.stats;
     html = `<div class="msg success">✔ Compiled successfully: ${s.gatesBefore} gate(s) → ${s.gatesAfter} gate(s) after optimization</div>` + html;
   }
   $("messages").innerHTML = html;
+  $("messages").querySelectorAll("[data-line]").forEach((el) =>
+    (el.onclick = () => jumpTo(Number(el.dataset.line), Number(el.dataset.col))));
 }
 
 /* ---------------- K-map ---------------- */

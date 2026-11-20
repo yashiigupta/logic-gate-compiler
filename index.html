@@ -23,7 +23,10 @@
         <button id="shareBtn" class="ghost" title="Copy a link to this program">🔗 Share</button>
         <button id="compileBtn">▶ Compile</button>
       </div>
-      <textarea id="source" spellcheck="false"></textarea>
+      <div class="editor">
+        <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+        <textarea id="source" spellcheck="false" wrap="off"></textarea>
+      </div>
       <div id="messages" class="messages"></div>
       <details class="help">
         <summary>Language reference</summary>
