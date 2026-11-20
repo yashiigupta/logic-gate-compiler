@@ -119,3 +119,15 @@ pre.code .ln { display: inline-block; width: 26px; color: #64748b; user-select: 
 .kcell.v1 { background: var(--ok-bg); color: var(--ok); font-weight: 700; }
 .kcell sub { font-size: 9px; color: var(--muted); margin-left: 2px; font-weight: 400; }
 .kcorner { font-size: 11px; color: var(--muted); }
+
+/* Simulator */
+.sim-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.switch, .led { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-family: var(--mono); }
+.switch { cursor: pointer; font-size: 13px; }
+.switch b, .led b { font-size: 22px; }
+.switch.v1 { border-color: var(--accent); background: rgba(79,70,229,0.1); color: var(--accent); }
+.led.v1 { background: var(--ok-bg); color: var(--ok); border-color: #86efac; box-shadow: 0 0 12px rgba(21,128,61,0.35); }
+.led.v0 { color: var(--muted); }
+.sim-row.small .led { min-width: 48px; padding: 6px 8px; }
+.sim-row.small .led b { font-size: 15px; }

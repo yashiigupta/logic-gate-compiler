@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 let lastResult = null;
 let activeTab = "tokens";
 let activeTarget = "verilog";
+let simInputs = {};   // simulator switch positions, kept between compiles
 
 const TARGETS = {
   verilog: { label: "Verilog", file: "circuit.v",   note: "Synthesizable Verilog module (continuous assignments)." },
@@ -16,7 +17,7 @@ const TARGETS = {
 
 // Which tab shows each phase, and which phase each tab belongs to.
 const PHASE_TAB = { lexer: "tokens", parser: "ast", semantic: "symbols", ir: "ir", optimizer: "optimized", codegen: "target" };
-const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", kmap: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen" };
+const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", kmap: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen", simulate: "codegen" };
 
 /* ---------------- setup ---------------- */
 
@@ -100,6 +101,14 @@ function showTab(tab) {
   }
   $("panel").innerHTML = RENDERERS[tab](r);
   if (tab === "target") bindTargetBar(r);
+  if (tab === "simulate") bindSimulator();
+}
+
+function bindSimulator() {
+  document.querySelectorAll("[data-sim]").forEach((b) => (b.onclick = () => {
+    simInputs[b.dataset.sim] = simInputs[b.dataset.sim] ? 0 : 1;
+    showTab("simulate");
+  }));
 }
 
 function bindTargetBar(r) {
@@ -159,6 +168,20 @@ const RENDERERS = {
       `<div class="two-col"><div><h4>Before</h4>${codeBlock(r.ir.map(formatInstruction))}</div>` +
       `<div><h4>After</h4>${codeBlock(r.optimized.map(formatInstruction))}</div></div>` +
       `<h4>What changed</h4>${log}`;
+  },
+
+  simulate: (r) => {
+    const { inputs, outputs } = r.output;
+    const values = Object.fromEntries(inputs.map((n) => [n, simInputs[n] ?? 0]));
+    const env = runIR(r.optimized, values);
+    const internal = r.optimized.map((i) => i.dest).filter((d) => !outputs.includes(d));
+    const sw = (n) => `<button class="switch v${values[n]}" data-sim="${esc(n)}"><span>${esc(n)}</span><b>${values[n]}</b></button>`;
+    const led = (n) => `<div class="led v${env[n]}"><span>${esc(n)}</span><b>${env[n]}</b></div>`;
+    return `<h3>Simulator: run the optimized IR live</h3>` +
+      `<p class="note">Click an input to toggle it. The compiled three-address code is executed by the IR interpreter.</p>` +
+      `<h4>Inputs</h4><div class="sim-row">${inputs.map(sw).join("") || "<i>no inputs</i>"}</div>` +
+      `<h4>Outputs</h4><div class="sim-row">${outputs.map(led).join("")}</div>` +
+      (internal.length ? `<h4>Internal signals</h4><div class="sim-row small">${internal.map(led).join("")}</div>` : "");
   },
 
   kmap: (r) => {
