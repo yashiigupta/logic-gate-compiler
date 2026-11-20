@@ -49,6 +49,46 @@ z = (a AND b) OR (a AND b) OR 0;
 unused = a XOR b;      # dead code`,
   },
   {
+    name: "3-input majority (see K-Map tab)",
+    code: `# Output is 1 when at least two inputs are 1
+INPUT a, b, c;
+OUTPUT m;
+
+m = (a AND b AND NOT c) OR (a AND NOT b AND c)
+  OR (NOT a AND b AND c) OR (a AND b AND c);`,
+  },
+  {
+    name: "4-bit even parity (XNOR)",
+    code: `# p = 1 when an even number of inputs are 1
+INPUT d0, d1, d2, d3;
+OUTPUT p;
+
+p = (d0 XOR d1) XNOR (d2 XOR d3);`,
+  },
+  {
+    name: "2-to-4 decoder",
+    code: `# Exactly one output is 1 when enable is 1
+INPUT en, s1, s0;
+OUTPUT y0, y1, y2, y3;
+
+y0 = en AND NOT s1 AND NOT s0;
+y1 = en AND NOT s1 AND s0;
+y2 = en AND s1 AND NOT s0;
+y3 = en AND s1 AND s0;`,
+  },
+  {
+    name: "2-bit comparator",
+    code: `# Compares A = a1a0 with B = b1b0
+INPUT a1, a0, b1, b0;
+OUTPUT eq, gt, lt;
+
+e1 = a1 XNOR b1;
+e0 = a0 XNOR b0;
+eq = e1 AND e0;
+gt = (a1 AND NOT b1) OR (e1 AND a0 AND NOT b0);
+lt = NOT eq AND NOT gt;`,
+  },
+  {
     name: "❌ Lexical error",
     code: `INPUT a, b;
 OUTPUT out;
