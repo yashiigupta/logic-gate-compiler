@@ -16,7 +16,7 @@ const TARGETS = {
 
 // Which tab shows each phase, and which phase each tab belongs to.
 const PHASE_TAB = { lexer: "tokens", parser: "ast", semantic: "symbols", ir: "ir", optimizer: "optimized", codegen: "target" };
-const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen" };
+const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", kmap: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen" };
 
 /* ---------------- setup ---------------- */
 
@@ -63,6 +63,26 @@ function renderMessages(r) {
     html = `<div class="msg success">✔ Compiled successfully: ${s.gatesBefore} gate(s) → ${s.gatesAfter} gate(s) after optimization</div>` + html;
   }
   $("messages").innerHTML = html;
+}
+
+/* ---------------- K-map ---------------- */
+
+const GRAY = { 1: ["0", "1"], 2: ["00", "01", "11", "10"] };
+
+// Karnaugh map for 2 to 4 inputs: rows use the first half of the inputs, columns the rest (Gray code order).
+function renderKMap(f, inputs) {
+  const n = inputs.length;
+  if (n < 2 || n > 4) return `<p class="note">K-map shown for 2–4 inputs (this circuit has ${n}).</p>`;
+  const rowBits = Math.floor(n / 2), colBits = n - rowBits;
+  const rows = GRAY[rowBits], cols = GRAY[colBits];
+  const ones = new Set(f.minterms);
+  const head = `<th class="kcorner">${inputs.slice(0, rowBits).join("")} \\ ${inputs.slice(rowBits).join("")}</th>` +
+    cols.map((c) => `<th>${c}</th>`).join("");
+  const body = rows.map((rb) => `<tr><th>${rb}</th>` + cols.map((cb) => {
+    const idx = parseInt(rb + cb, 2);
+    return `<td class="kcell v${ones.has(idx) ? 1 : 0}" title="m${idx}">${ones.has(idx) ? 1 : 0}<sub>${idx}</sub></td>`;
+  }).join("") + `</tr>`).join("");
+  return `<table class="kmap"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 /* ---------------- tabs ---------------- */
@@ -139,6 +159,21 @@ const RENDERERS = {
       `<div class="two-col"><div><h4>Before</h4>${codeBlock(r.ir.map(formatInstruction))}</div>` +
       `<div><h4>After</h4>${codeBlock(r.optimized.map(formatInstruction))}</div></div>` +
       `<h4>What changed</h4>${log}`;
+  },
+
+  kmap: (r) => {
+    const m = r.minimized;
+    let html = `<h3>Phase 5b · Global Minimization (Quine–McCluskey)</h3>` +
+      `<p class="note">The peephole optimizer works one instruction at a time. Quine–McCluskey finds the minimal ` +
+      `sum-of-products for each output from its whole truth table.</p>`;
+    if (m.skipped) return html + `<p class="empty">${esc(m.reason)}</p>`;
+    for (const f of m.functions) {
+      html += `<div class="qm-card"><h4>${esc(f.output)} = <code>${esc(f.sop)}</code></h4>` +
+        `<p class="note">Minterms: Σm(${f.minterms.join(", ") || "—"}) · ${f.literals} literal(s) · ` +
+        `${f.primes.length} prime implicant(s), essential: ${f.essential.map((e) => `<code>${e}</code>`).join(" ") || "—"}</p>` +
+        renderKMap(f, r.output.inputs) + `</div>`;
+    }
+    return html;
   },
 
   target: (r) => {

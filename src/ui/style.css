@@ -109,3 +109,13 @@ pre.code .ln { display: inline-block; width: 26px; color: #64748b; user-select: 
 .seg.active { background: var(--accent); color: #fff; font-weight: 600; }
 .ghost { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
 .ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Minimization / K-map */
+.qm-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+.qm-card h4 { margin: 4px 0; }
+.qm-card code { font-family: var(--mono); background: rgba(79,70,229,0.08); padding: 1px 6px; border-radius: 4px; }
+.kmap { width: auto; margin-top: 6px; }
+.kmap th, .kmap td { text-align: center; min-width: 44px; }
+.kcell.v1 { background: var(--ok-bg); color: var(--ok); font-weight: 700; }
+.kcell sub { font-size: 9px; color: var(--muted); margin-left: 2px; font-weight: 400; }
+.kcorner { font-size: 11px; color: var(--muted); }
