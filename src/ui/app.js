@@ -32,8 +32,29 @@ function init() {
 
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
-  $("source").value = EXAMPLES[0].code;
+  $("shareBtn").onclick = shareLink;
+  $("source").value = loadFromHash() ?? EXAMPLES[0].code;
   run();
+}
+
+/* ---------------- share links ---------------- */
+
+// The program is stored in the URL hash as base64 (UTF-8 safe), e.g.  index.html#code=SU5QVVQ...
+function encodeSource(src) { return btoa(unescape(encodeURIComponent(src))); }
+function decodeSource(b64) { return decodeURIComponent(escape(atob(b64))); }
+
+function loadFromHash() {
+  const m = location.hash.match(/^#code=(.+)$/);
+  if (!m) return null;
+  try { return decodeSource(decodeURIComponent(m[1])); } catch { return null; }
+}
+
+async function shareLink() {
+  const url = `${location.href.split("#")[0]}#code=${encodeURIComponent(encodeSource($("source").value))}`;
+  history.replaceState(null, "", url);
+  try { await navigator.clipboard.writeText(url); $("shareBtn").textContent = "✔ Link copied"; }
+  catch { $("shareBtn").textContent = "✔ Link in address bar"; }
+  setTimeout(() => ($("shareBtn").textContent = "🔗 Share"), 1800);
 }
 
 function run() {
