@@ -115,6 +115,69 @@ test("generates a Verilog module", () => {
   assert(/module circuit\(input a, input b, output o\);/.test(r.output.verilog) && /assign o = ~\(a & b\);/.test(r.output.verilog), r.output.verilog);
 });
 
+console.log("\nXNOR operator");
+test("lexer recognises XNOR as a keyword", () => {
+  const types = C.tokenize("y = a xnor b;").tokens.map((t) => t.type);
+  assert(types.includes("XNOR"), types.join(" "));
+});
+test("XNOR truth table is 1,0,0,1", () => {
+  const r = C.compile("INPUT a, b; OUTPUT y; y = a XNOR b;");
+  const ys = r.output.truthTable.rows.map((row) => row.outputs[0]).join("");
+  assert(ys === "1001", ys);
+});
+test("x XNOR x folds to 1, x XNOR 1 folds to x", () => {
+  const r = C.compile("INPUT a; OUTPUT y, z; y = a XNOR a; z = a XNOR 1;");
+  assert(ir(r.optimized).join("|") === "y = 1|z = a", ir(r.optimized).join("|"));
+});
+test("complement law: a AND NOT a = 0", () => {
+  const r = C.compile("INPUT a; OUTPUT y; y = a AND NOT a;");
+  assert(ir(r.optimized).join("|") === "y = 0", ir(r.optimized).join("|"));
+  assert(r.warnings.some((w) => w.message.includes("always 0")), "expected constant-output warning");
+});
+
+console.log("\nQuine–McCluskey minimization");
+const sop = (src, out) => C.compile(src).minimized.functions.find((f) => f.output === out).sop;
+test("(a AND b) OR (a AND NOT b) minimizes to a", () => {
+  const s = sop("INPUT a, b; OUTPUT y; y = (a AND b) OR (a AND NOT b);", "y");
+  assert(s === "a", s);
+});
+test("majority function has 3 two-literal terms", () => {
+  const r = C.compile("INPUT a, b, c; OUTPUT m; m = (a AND b AND NOT c) OR (a AND NOT b AND c) OR (NOT a AND b AND c) OR (a AND b AND c);");
+  const f = r.minimized.functions[0];
+  assert(f.terms.length === 3 && f.literals === 6, f.sop);
+  assert(JSON.stringify(f.minterms) === "[3,5,6,7]", JSON.stringify(f.minterms));
+});
+test("tautology and contradiction minimize to 1 and 0", () => {
+  assert(sop("INPUT a; OUTPUT y; y = a OR NOT a;", "y") === "1", "tautology");
+  assert(sop("INPUT a, b; OUTPUT y; y = a AND b AND NOT b;", "y") === "0", "contradiction");
+});
+test("minimized SOP is equivalent to the circuit on every row", () => {
+  const src = "INPUT a, b, c, d; OUTPUT y; y = (a XOR b) AND (c OR NOT d);";
+  const r = C.compile(src);
+  // Re-compile the SOP as its own program and compare truth tables.
+  const r2 = C.compile(`INPUT a, b, c, d; OUTPUT y; y = ${r.minimized.functions[0].sop};`);
+  const col = (x) => x.output.truthTable.rows.map((row) => row.outputs[0]).join("");
+  assert(col(r) === col(r2), col(r) + " vs " + col(r2));
+});
+
+console.log("\nMulti-target code generation");
+test("VHDL: entity, ports and escaped reserved name 'out'", () => {
+  const v = C.compile("INPUT a, b; OUTPUT out; out = a NAND b;").output.vhdl;
+  assert(v.includes("entity circuit is"), "no entity");
+  assert(v.includes("\\out\\ : out std_logic"), v);
+  assert(v.includes("\\out\\ <= a nand b;"), v);
+});
+test("C: emits a circuit() function and a truth-table main()", () => {
+  const c = C.compile("INPUT a, b; OUTPUT y; y = a XNOR b;").output.c;
+  assert(c.includes("void circuit(int a, int b, int *y_out)"), c);
+  assert(c.includes("int y = !(a ^ b);"), c);
+  assert(c.includes("for (int row = 0; row < 4; row++)"), c);
+});
+test("C: keyword signal names get a trailing underscore", () => {
+  const c = C.compile("INPUT int; OUTPUT y; y = NOT int;").output.c;
+  assert(c.includes("int y = !int_;"), c);
+});
+
 console.log("\nAll examples");
 for (const ex of C.EXAMPLES) {
   test(ex.name, () => {
