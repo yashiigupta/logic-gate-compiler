@@ -1,0 +1,39 @@
+\section{Introduction}
+A compiler translates a program written in a source language into an equivalent
+program in a target language. Textbooks describe this as a pipeline of phases:
+lexical, syntax and semantic analysis, intermediate code generation,
+optimization and code generation~\cite{aho2006compilers}. Industrial compilers
+hide these phases behind a single command, which makes it hard for students to
+see what each phase actually produces.
+
+Combinational logic is a natural use case for teaching these phases. Its
+semantics are small enough to verify exhaustively with a truth table, yet rich
+enough to need every phase: operator precedence for parsing, scope and
+definite-assignment rules for semantic analysis, temporaries for three-address
+code, and boolean algebra for optimization. The output is also practical:
+the same circuit can be emitted as Verilog~\cite{ieee1364} or
+VHDL~\cite{ieee1076} for synthesis, or as C for simulation.
+
+\subsection{Problem statement}
+Design and implement a compiler that accepts gate-level boolean equations such as
+\texttt{out = (a AND b) OR NOT c;} and produces correct, optimized target code,
+while showing the intermediate state of every phase in an interactive interface
+and reporting lexical, syntactic and semantic errors with precise locations.
+
+\subsection{Contributions}
+\begin{itemize}
+  \item A six-phase compiler written in plain JavaScript with no dependencies,
+        runnable by opening one HTML file.
+  \item Two-level optimization: a peephole optimizer over TAC run to a fixed
+        point, then exact two-level minimization with
+        Quine--McCluskey~\cite{quine1952,mccluskey1956}.
+  \item Multi-target code generation (Verilog, VHDL, C).
+  \item A phase-by-phase visualizer with an interactive simulator, and an
+        automatic equivalence check between optimized and original code.
+\end{itemize}
+
+The rest of the paper is organised as follows. Section~\ref{sec:method}
+describes the language and the architecture of each phase,
+Section~\ref{sec:results} evaluates correctness and optimization,
+Section~\ref{sec:contrib} lists individual contributions and
+Section~\ref{sec:future} concludes with future scope.
