@@ -1,0 +1,13 @@
+{
+  "name": "logic-gate-compiler",
+  "version": "1.0.0",
+  "description": "A six-phase compiler for a boolean logic language with an interactive phase-by-phase visualizer. Targets Verilog, VHDL and C.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run_tests.js",
+    "start": "python3 -m http.server 8000",
+    "build:report": "cd report && tectonic main.tex"
+  },
+  "engines": { "node": ">=16" },
+  "license": "MIT"
+}
