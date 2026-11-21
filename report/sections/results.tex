@@ -1,1 +1,75 @@
-% TODO
+\section{Results and Evaluation}\label{sec:results}
+
+\subsection{Output correctness}
+Correctness is checked in three independent ways. First, for every successful
+compilation the IR interpreter evaluates the original and the optimized TAC on
+all $2^n$ input rows (up to 1024) and the interface reports whether they agree.
+Second, the minimized SOP of each output can be recompiled as its own program;
+the test suite does this and compares the truth tables. Third, CI compiles the
+generated C for a full adder with \texttt{gcc -Wall -Werror} and runs it, and
+the printed table matches the expected sum and carry.
+
+\subsection{Test suite}
+An automated suite (\texttt{npm test}) of 40 tests covers every phase:
+tokenisation and case-insensitive keywords, lexical errors, precedence, error
+recovery, all semantic checks, TAC shape, each optimization rule, XNOR,
+Quine--McCluskey on known functions (majority, tautology, contradiction),
+VHDL and C emission, and every bundled example. All 40 pass.
+
+\subsection{Optimization results}
+Table~\ref{tab:opt} lists gate counts before and after the peephole optimizer
+and the number of literals in the minimal SOP for the bundled examples. The
+\emph{optimization demo} shrinks from 8 gates to 1 (87.5\%) by double negation,
+identity, CSE and dead-code elimination. For the 3-input majority written as four
+minterms, Quine--McCluskey finds the 6-literal form
+\texttt{(b AND c) OR (a AND c) OR (a AND b)}, which the peephole passes cannot
+discover. For parity and comparators the XOR-based circuits are already smaller
+than any SOP, which shows why both kinds of optimization are reported.
+
+\begin{table}[t]
+\caption{Gate counts and SOP literals on the bundled examples}\label{tab:opt}
+\centering\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Example & Inputs & Gates before & Gates after & SOP literals \\ \midrule
+Basic           & 3 & 3  & 3  & 3  \\
+Half adder      & 2 & 2  & 2  & 6  \\
+Full adder      & 3 & 5  & 5  & 18 \\
+2:1 multiplexer & 3 & 4  & 4  & 4  \\
+Optimization demo & 2 & 8 & 1 & 3  \\
+3-input majority & 3 & 14 & 13 & 6 \\
+4-bit parity    & 4 & 3  & 3  & 32 \\
+2:4 decoder     & 3 & 12 & 8  & 12 \\
+2-bit comparator & 4 & 12 & 12 & 32 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Error handling}
+Table~\ref{tab:err} shows the diagnostics produced for the three error examples.
+Each message carries the phase, line and column. Because the lexer and parser
+recover, every error in a program is reported in a single run.
+
+\begin{table}[t]
+\caption{Diagnostics for erroneous programs}\label{tab:err}
+\centering\footnotesize
+\begin{tabular}{@{}p{0.17\columnwidth}p{0.08\columnwidth}p{0.62\columnwidth}@{}}
+\toprule
+Phase & Line & Message \\ \midrule
+Lexical  & 4 & Unexpected character `\&' (did you mean AND?) \\
+Lexical  & 5 & Invalid constant `2' (only 0 and 1 are allowed) \\
+Syntax   & 4 & Expected `)' but found `;' \\
+Syntax   & 5 & Expected a signal, 0, 1 or `(' but found `;' \\
+Semantic & 4 & Undefined signal `c' \\
+Semantic & 5 & `out' is assigned twice (first assigned at line 4) \\
+Semantic & 6 & Cannot assign to `a' because it is an INPUT \\
+Semantic & 2 & Output `never' is declared but never assigned \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interactive visualization}
+Every intermediate state is visible in the interface: the token stream with
+lexemes and positions, the AST drawn as a tree, the symbol table, TAC before and
+after optimization with a log of each rewrite, the K-map with minterms and
+essential primes, target code in three languages, the truth table with the
+equivalence badge, a levelled circuit diagram and a live simulator. Compilation
+reruns as the user types, so the effect of an edit on every phase is immediate.
