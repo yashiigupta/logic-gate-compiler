@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Logic Gate Compiler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="src/ui/style.css" />
   <script>
     // Apply the saved theme before first paint to avoid a flash.
@@ -13,26 +16,35 @@
 </head>
 <body>
   <header>
-    <button id="themeBtn" class="theme-btn" title="Toggle dark mode">🌓</button>
-    <h1>⚡ Logic Gate Compiler</h1>
-    <p>Write boolean logic, watch every compiler phase, get a truth table, a circuit and Verilog.</p>
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M4 13h8M4 27h8M30 20h6" stroke="var(--copper)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M12 7h9a13 13 0 0 1 0 26h-9z" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Logic Gate Compiler</h1>
+        <p>Write boolean equations and follow them through all six compiler phases to Verilog, VHDL and C.</p>
+      </div>
+    </div>
+    <button id="themeBtn" class="theme-btn" title="Switch between light and dark">Dark mode</button>
   </header>
 
-  <!-- Pipeline status: one chip per compiler phase -->
-  <nav id="pipeline" class="pipeline"></nav>
+  <!-- Pipeline: one pad per compiler phase. Click a pad to see its output. -->
+  <nav id="pipeline" class="pipeline" aria-label="Compiler phases"></nav>
 
   <main>
     <!-- LEFT: source code editor -->
     <section class="editor-pane">
       <div class="toolbar">
-        <select id="examples"></select>
-        <button id="shareBtn" class="ghost" title="Copy a link to this program">🔗 Share</button>
-        <button id="compileBtn">▶ Compile</button>
+        <select id="examples" aria-label="Load an example"></select>
+        <button id="shareBtn" class="ghost" title="Copy a link to this program">Share</button>
+        <button id="compileBtn" class="primary">Compile</button>
       </div>
       <div class="editor">
         <pre id="gutter" class="gutter" aria-hidden="true"></pre>
-        <textarea id="source" spellcheck="false" wrap="off"></textarea>
+        <textarea id="source" spellcheck="false" wrap="off" aria-label="Source code"></textarea>
       </div>
+      <p class="hint">Compiles as you type. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> compiles now. Click a message to jump to its line.</p>
       <div id="messages" class="messages"></div>
       <details class="help">
         <summary>Language reference</summary>
@@ -41,26 +53,16 @@ OUTPUT out;             # declare outputs
 w = a XOR b;            # internal wire (auto-declared)
 out = (a AND b) OR NOT c;
 
-Operators : NOT  AND  NAND  XOR  OR  NOR
-Precedence: NOT > AND/NAND > XOR > OR/NOR
+Operators : NOT  AND  NAND  XOR  XNOR  OR  NOR
+Precedence: NOT > AND/NAND > XOR/XNOR > OR/NOR
 Constants : 0  1        Comments: # ...  or  // ...</pre>
       </details>
     </section>
 
-    <!-- RIGHT: output of every phase -->
+    <!-- RIGHT: output of the selected phase -->
     <section class="output-pane">
-      <div id="tabs" class="tabs">
-        <button data-tab="tokens">1. Tokens</button>
-        <button data-tab="ast">2. Parse Tree</button>
-        <button data-tab="symbols">3. Symbol Table</button>
-        <button data-tab="ir">4. IR (TAC)</button>
-        <button data-tab="optimized">5. Optimized IR</button>
-        <button data-tab="kmap">5b. K-Map / SOP</button>
-        <button data-tab="target">6. Target Code</button>
-        <button data-tab="truth">Truth Table</button>
-        <button data-tab="circuit">Circuit</button>
-        <button data-tab="simulate">Simulator</button>
-      </div>
+      <div class="phase-head"><h2 id="phaseTitle"></h2><p id="phaseInfo"></p></div>
+      <div id="tabs" class="tabs" role="tablist"></div>
       <div id="panel" class="panel"></div>
     </section>
   </main>

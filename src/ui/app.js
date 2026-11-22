@@ -15,8 +15,24 @@ const TARGETS = {
   c:       { label: "C",       file: "circuit.c",   note: "C simulator: compile with  cc circuit.c && ./a.out  to print the truth table." },
 };
 
-// Which tab shows each phase, and which phase each tab belongs to.
-const PHASE_TAB = { lexer: "tokens", parser: "ast", semantic: "symbols", ir: "ir", optimizer: "optimized", codegen: "target" };
+// Views available for each phase (first one opens when the phase pad is clicked).
+const PHASE_VIEWS = {
+  lexer:     [["tokens", "Tokens"]],
+  parser:    [["ast", "Parse tree"]],
+  semantic:  [["symbols", "Symbol table"]],
+  ir:        [["ir", "Three-address code"]],
+  optimizer: [["optimized", "Peephole passes"], ["kmap", "K-map and SOP"]],
+  codegen:   [["target", "Target code"], ["truth", "Truth table"], ["circuit", "Circuit"], ["simulate", "Simulator"]],
+};
+const PHASE_INFO = {
+  lexer:     "Characters grouped into tokens, with line and column.",
+  parser:    "Recursive-descent parse into an abstract syntax tree.",
+  semantic:  "Every signal checked and recorded in the symbol table.",
+  ir:        "One operator per instruction; t1, t2 … are temporaries.",
+  optimizer: "Boolean algebra to a fixed point, then Quine–McCluskey.",
+  codegen:   "Verilog, VHDL and C from the optimized IR, plus a proof of equivalence.",
+};
+const PHASE_TAB = Object.fromEntries(Object.entries(PHASE_VIEWS).map(([p, v]) => [p, v[0][0]]));
 const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", kmap: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen", simulate: "codegen" };
 
 /* ---------------- setup ---------------- */
@@ -31,16 +47,21 @@ function init() {
   $("source").onscroll = () => ($("gutter").scrollTop = $("source").scrollTop);
   $("source").onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run(); };
 
-  document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
   $("shareBtn").onclick = shareLink;
   $("themeBtn").onclick = () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("lgc-theme", next);
+    themeLabel();
   };
+  themeLabel();
   $("source").value = loadFromHash() ?? EXAMPLES[0].code;
   run();
+}
+
+function themeLabel() {
+  $("themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "Light mode" : "Dark mode";
 }
 
 /* ---------------- share links ---------------- */
@@ -74,13 +95,19 @@ function run() {
 /* ---------------- pipeline + messages ---------------- */
 
 function renderPipeline(r) {
-  $("pipeline").innerHTML = PHASES.map((p, i) => {
-    const s = r.status[p.id] || "skipped";
-    const icon = s === "ok" ? "✔" : s === "error" ? "✘" : "–";
-    return `<button class="chip ${s}" data-tab="${PHASE_TAB[p.id]}">${icon} ${i + 1}. ${p.name}</button>` +
-           (i < PHASES.length - 1 ? `<span class="arrow">→</span>` : "");
-  }).join("");
-  $("pipeline").querySelectorAll(".chip").forEach((c) => (c.onclick = () => showTab(c.dataset.tab)));
+  const STATE = { ok: "passed", error: "failed", skipped: "not reached" };
+  let lastOk = -1;
+  PHASES.forEach((p, i) => { if (r.status[p.id] === "ok") lastOk = i; });
+  const fill = lastOk <= 0 ? 0 : (lastOk / (PHASES.length - 1)) * 100;
+  $("pipeline").innerHTML =
+    `<div class="trace-fill" style="width: calc((100% - 56px) * ${fill / 100} * 10 / 12)"></div>` +
+    PHASES.map((p, i) => {
+      const s = r.status[p.id] || "skipped";
+      return `<button class="pad ${s}" data-phase="${p.id}" title="${p.name}: ${STATE[s]}">` +
+        `<span class="dot">${s === "error" ? "✕" : i + 1}</span><span class="name">${p.name}</span>` +
+        `<span class="state">${STATE[s]}</span></button>`;
+    }).join("");
+  $("pipeline").querySelectorAll(".pad").forEach((c) => (c.onclick = () => showTab(PHASE_TAB[c.dataset.phase])));
 }
 
 /* ---------------- editor gutter ---------------- */
@@ -148,13 +175,21 @@ function renderKMap(f, inputs) {
 
 function showTab(tab) {
   activeTab = tab;
-  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-
   const r = lastResult;
   const phase = TAB_PHASE[tab];
+  const phaseIndex = PHASES.findIndex((p) => p.id === phase);
+
+  document.querySelectorAll(".pad").forEach((b) => b.classList.toggle("current", b.dataset.phase === phase));
+  $("phaseTitle").textContent = `${phaseIndex + 1}. ${PHASES[phaseIndex].name}`;
+  $("phaseInfo").textContent = PHASE_INFO[phase];
+  const views = PHASE_VIEWS[phase];
+  $("tabs").innerHTML = views.length < 2 ? "" : views.map(([id, label]) =>
+    `<button role="tab" data-tab="${id}" class="${id === tab ? "active" : ""}" aria-selected="${id === tab}">${label}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
   if (r.status[phase] === "skipped" || (r.status[phase] === undefined && tab !== "tokens")) {
     const failed = PHASES.find((p) => r.status[p.id] === "error");
-    $("panel").innerHTML = `<p class="empty">This phase was not reached: compilation stopped at <b>${failed.name}</b>. Fix the errors on the left first.</p>`;
+    $("panel").innerHTML = `<p class="empty">Compilation stopped at <b>${failed.name}</b>, so this phase did not run. Fix the errors on the left and it will appear here.</p>`;
     return;
   }
   $("panel").innerHTML = RENDERERS[tab](r);
