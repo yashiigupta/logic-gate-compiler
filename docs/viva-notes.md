@@ -60,3 +60,36 @@ Each IR instruction is one gate, so **fewer instructions means fewer gates**.
 - *What is the difference between a parse tree and an AST?* An AST drops syntax-only tokens such as `(`, `)` and `;` and keeps only the meaning.
 - *Why three-address code?* It is easy to optimize and maps one-to-one onto logic gates.
 - *How do you know the optimizer is correct?* The equivalence check on the truth table (shown in the UI with a green ✔) and the automated tests (`node tests/run_tests.js`).
+
+## Added in the final version
+
+**XNOR.** New keyword at the same precedence as XOR. Every phase had to learn it:
+lexer (keyword), parser (`xor_expr` level), IR interpreter (`(a ^ b) ? 0 : 1`),
+optimizer (`x XNOR x = 1`, `x XNOR 1 = x`, `x XNOR 0 = NOT x`) and all three code generators.
+
+**Complement law.** `x AND NOT x = 0`, `x OR NOT x = 1`. The optimizer looks up the
+instruction that defines the other operand; if it is `NOT x`, the result is a constant.
+If a whole output becomes constant we warn the user, because that is usually a bug.
+
+**Quine–McCluskey (phase 5b).** Why we need it: peephole rules only see one instruction,
+so `(a AND b) OR (a AND NOT b)` stays as 3 gates. QM sees the whole truth table:
+1. minterms = rows where the output is 1
+2. merge pairs that differ in one bit (`101` + `111` → `1-1`), repeat; unmerged ones are prime implicants
+3. essential primes = the only prime covering some minterm; cover the rest greedily
+
+Result: `y = a`. The K-map tab shows the same thing visually (Gray-code order so neighbours differ by one bit).
+Limited to 10 inputs because the table has 2ⁿ rows.
+
+**Multi-target code generation.** One IR, three back ends:
+- Verilog: `assign y = a & b;`
+- VHDL: `y <= a and b;` inside an entity/architecture. `out` is a VHDL keyword, so it is written `\out\`.
+- C: a `circuit()` function plus `main()` that prints the truth table. CI compiles it with `gcc -Wall -Werror`.
+
+**Simulator.** Toggling an input calls `runIR` on the optimized TAC with the new values,
+the same interpreter used for the truth table and the equivalence check.
+
+**Likely viva questions**
+- *Why three-address code?* One operator per line maps 1:1 to a gate, and it is easy to optimize and to translate to any target.
+- *How do you know the optimizer is correct?* Every row of the truth table is evaluated on the original and the optimized IR; the UI shows a badge if they differ. Tests also re-compile the QM result and compare.
+- *What stops a combinational loop?* Semantic analysis rejects use-before-assignment, so a signal can never depend on itself.
+- *What is panic-mode recovery?* On a syntax error, skip tokens to the next `;` and continue, so all errors are reported at once.
