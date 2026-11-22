@@ -118,10 +118,11 @@ It also builds the truth table from both the original and the optimized TAC and
 flags whether they agree on every row.
 
 \subsection{User interface}
-The front end is static HTML, CSS and JavaScript. The editor has a line-number
+The front end is static HTML, CSS and JavaScript. The pipeline is drawn as a
+trace joining six pads, one per phase, coloured by status; clicking a pad opens
+that phase's output. The editor has a line-number
 gutter that marks error lines; clicking a message moves the cursor to the
-reported line and column. A pipeline bar shows the status of each phase, and
-tabs show tokens, the AST (SVG tree), the symbol table, TAC, optimized TAC with
+reported line and column. The phase views show tokens, the AST (SVG tree), the symbol table, TAC, optimized TAC with
 the change log, the K-map and SOP, target code with copy/download, the truth
 table, the circuit diagram and a simulator in which inputs are toggled and
 outputs update immediately. Programs can be shared as links that encode the
