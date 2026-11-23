@@ -200,6 +200,15 @@ pre.code .ln { display: inline-block; width: 30px; color: var(--code-dim); user-
 .ghost { border: 1px solid var(--border); background: var(--card); border-radius: var(--r-md); padding: 6px 12px; font-size: 13.5px; cursor: pointer; }
 .ghost:hover { border-color: var(--accent); color: var(--accent); }
 
+/* ---------------- Gate mix ---------------- */
+.mix-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; margin: 6px 0; }
+.mix-bars div { display: flex; align-items: center; gap: 8px; height: 12px; margin: 2px 0; }
+.mix-bars em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.bar { display: block; height: 10px; border-radius: 3px; min-width: 2px; }
+.bar.before, .key.before { background: var(--border); }
+.bar.after, .key.after { background: var(--copper); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+
 /* ---------------- K-map ---------------- */
 .qm-card { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 16px; margin: 12px 0; }
 .qm-card h4 { margin: 2px 0 4px; color: var(--text); font-size: 15px; }

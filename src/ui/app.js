@@ -153,6 +153,20 @@ function renderMessages(r) {
     (el.onclick = () => jumpTo(Number(el.dataset.line), Number(el.dataset.col))));
 }
 
+/* ---------------- gate mix ---------------- */
+
+// Horizontal bars comparing how many gates of each type exist before and after optimization.
+function gateMix(before, after) {
+  const ops = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  if (!ops.length) return `<p class="note">No gates: every output is a constant or a direct copy of an input.</p>`;
+  const max = Math.max(...ops.map((o) => Math.max(before[o] || 0, after[o] || 0)));
+  const bar = (n, cls) => `<span class="bar ${cls}" style="width:${(n / max) * 100}%"></span><em>${n}</em>`;
+  return `<div class="mix">${ops.map((o) =>
+    `<div class="mix-row"><code>${o}</code><div class="mix-bars"><div>${bar(before[o] || 0, "before")}</div>` +
+    `<div>${bar(after[o] || 0, "after")}</div></div></div>`).join("")}` +
+    `<p class="note"><span class="key before"></span> before <span class="key after"></span> after optimization</p></div>`;
+}
+
 /* ---------------- K-map ---------------- */
 
 const GRAY = { 1: ["0", "1"], 2: ["00", "01", "11", "10"] };
@@ -263,7 +277,10 @@ const RENDERERS = {
       : `<p class="note">Already optimal: no changes.</p>`;
     return `<h3>Phase 5 · Optimization</h3>` +
       `<div class="stats"><div><b>${s.instructionsBefore} → ${s.instructionsAfter}</b><span>instructions</span></div>` +
-      `<div><b>${s.gatesBefore} → ${s.gatesAfter}</b><span>logic gates</span></div></div>` +
+      `<div><b>${s.gatesBefore} → ${s.gatesAfter}</b><span>logic gates</span></div>` +
+      `<div><b>${s.depthBefore} → ${s.depthAfter}</b><span>critical path (gate levels)</span></div>` +
+      `<div><b>${r.output.nand.gates}</b><span>NAND gates after mapping, depth ${s.nandDepth}</span></div></div>` +
+      `<h4>Gate mix</h4>${gateMix(s.mixBefore, s.mixAfter)}` +
       `<div class="two-col"><div><h4>Before</h4>${codeBlock(r.ir.map(formatInstruction))}</div>` +
       `<div><h4>After</h4>${codeBlock(r.optimized.map(formatInstruction))}</div></div>` +
       `<h4>What changed</h4>${log}`;
