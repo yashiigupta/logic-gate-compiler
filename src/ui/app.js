@@ -13,6 +13,7 @@ const TARGETS = {
   verilog: { label: "Verilog", file: "circuit.v",   note: "Synthesizable Verilog module (continuous assignments)." },
   vhdl:    { label: "VHDL",    file: "circuit.vhd", note: "IEEE std_logic_1164 entity with a dataflow architecture." },
   c:       { label: "C",       file: "circuit.c",   note: "C simulator: compile with  cc circuit.c && ./a.out  to print the truth table." },
+  testbench: { label: "Testbench", file: "circuit_tb.v", note: "Self-checking Verilog testbench: simulate with the Verilog module, e.g.  iverilog circuit.v circuit_tb.v && vvp a.out." },
   nand:    { label: "NAND netlist", file: "circuit_nand.v", note: "Technology-mapped gate-level Verilog using only 2-input NAND primitives." },
 };
 
