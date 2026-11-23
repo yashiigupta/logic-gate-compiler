@@ -211,6 +211,7 @@ function showTab(tab) {
   $("panel").innerHTML = RENDERERS[tab](r);
   if (tab === "target") bindTargetBar(r);
   if (tab === "simulate") bindSimulator();
+  document.querySelectorAll("[data-export]").forEach((b) => (b.onclick = () => exportData(b.dataset.export, r)));
 }
 
 function bindSimulator() {
@@ -218,6 +219,52 @@ function bindSimulator() {
     simInputs[b.dataset.sim] = simInputs[b.dataset.sim] ? 0 : 1;
     showTab("simulate");
   }));
+}
+
+/* ---------------- exports ---------------- */
+
+function download(name, text, type = "text/plain") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// AST as a Graphviz digraph: render with  dot -Tpng ast.dot -o ast.png
+function astToDot(ast) {
+  const lines = ["digraph AST {", '  node [shape=box, style=rounded, fontname="Helvetica"];'];
+  let id = 0;
+  const label = (n) => {
+    switch (n.kind) {
+      case "Declaration": return `${n.role.toUpperCase()} ${n.names.map((x) => x.name).join(", ")}`;
+      case "Assignment": return `${n.target.name} =`;
+      case "BinaryOp": case "UnaryOp": return n.op;
+      case "Identifier": return n.name;
+      case "Constant": return String(n.value);
+      default: return n.kind;
+    }
+  };
+  const children = (n) => n.kind === "Program" ? n.body : n.kind === "Assignment" ? [n.expr]
+    : n.kind === "BinaryOp" ? [n.left, n.right] : n.kind === "UnaryOp" ? [n.operand] : [];
+  (function walk(n) {
+    const me = `n${id++}`;
+    lines.push(`  ${me} [label="${label(n).replace(/"/g, '\\"')}"];`);
+    for (const c of children(n)) lines.push(`  ${me} -> ${walk(c)};`);
+    return me;
+  })(ast);
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function exportData(kind, r) {
+  if (kind === "ast") download("ast.json", JSON.stringify(r.ast, null, 2), "application/json");
+  if (kind === "dot") download("ast.dot", astToDot(r.ast));
+  if (kind === "truth") {
+    const t = r.output.truthTable;
+    const rows = [[...t.inputs, ...t.outputs].join(","), ...t.rows.map((row) => [...row.inputs, ...row.outputs].join(","))];
+    download("truth_table.csv", rows.join("\n") + "\n", "text/csv");
+  }
 }
 
 function targetSource(r) {
@@ -231,13 +278,7 @@ function bindTargetBar(r) {
     try { await navigator.clipboard.writeText(code); $("copyCode").textContent = "Copied ✔"; }
     catch { $("copyCode").textContent = "Copy failed"; }
   };
-  $("downloadCode").onclick = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
-    a.download = TARGETS[activeTarget].file;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  $("downloadCode").onclick = () => download(TARGETS[activeTarget].file, code);
 }
 
 const table = (headers, rows) =>
@@ -254,6 +295,8 @@ const RENDERERS = {
       r.tokens.map((t, i) => [i + 1, `<span class="tok ${t.type}">${t.type}</span>`, esc(t.value), t.line, t.col])),
 
   ast: (r) =>
+    `<div class="target-bar"><span class="spacer"></span><button class="ghost" data-export="ast">Export AST (JSON)</button>` +
+    `<button class="ghost" data-export="dot">Export AST (Graphviz DOT)</button></div>` +
     `<h3>Phase 2 · Syntax Analysis: Abstract Syntax Tree</h3>` +
     `<p class="note">Operators deeper in the tree are evaluated first (precedence: NOT &gt; AND &gt; XOR &gt; OR).</p>` +
     `<div class="scroll">${renderAST(r.ast)}</div>`,
@@ -336,7 +379,8 @@ const RENDERERS = {
     const badge = t.equivalent
       ? `<span class="ok-badge">✔ Optimized circuit is equivalent to the original on all ${t.rows.length} rows</span>`
       : `<span class="err-badge">✘ Optimized circuit differs from the original</span>`;
-    return `<h3>Output · Truth Table</h3>${badge}` +
+    return `<h3>Output · Truth Table</h3><div class="target-bar">${badge}<span class="spacer"></span>` +
+      `<button class="ghost" data-export="truth">Export CSV</button></div>` +
       (t.truncated ? `<p class="note">Showing first ${t.rows.length} of ${t.totalRows} rows.</p>` : "") +
       table([...t.inputs, ...t.outputs.map((o) => `<span class="outcol">${o}</span>`)],
         t.rows.map((row) => [...row.inputs, ...row.outputs.map((v) => `<b class="v${v}">${v}</b>`)]));
