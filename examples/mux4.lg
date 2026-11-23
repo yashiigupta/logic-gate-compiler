@@ -1,0 +1,6 @@
+# 4-to-1 multiplexer: y = d[s1 s0]
+INPUT s1, s0, d0, d1, d2, d3;
+OUTPUT y;
+
+y = (NOT s1 AND NOT s0 AND d0) OR (NOT s1 AND s0 AND d1)
+  OR (s1 AND NOT s0 AND d2)    OR (s1 AND s0 AND d3);

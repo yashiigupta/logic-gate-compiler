@@ -1,0 +1,7 @@
+# Shows the error messages of the semantic phase
+INPUT carry_in, b;
+OUTPUT y, z;
+
+y = cary_in AND b;   # typo: did you mean carry_in?
+z = b;
+z = NOT b;           # assigned twice

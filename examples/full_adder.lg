@@ -1,0 +1,7 @@
+# Full adder: adds a, b and a carry-in
+INPUT a, b, cin;
+OUTPUT sum, cout;
+
+p    = a XOR b;
+sum  = p XOR cin;
+cout = (a AND b) OR (p AND cin);

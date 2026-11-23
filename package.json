@@ -6,8 +6,14 @@
   "scripts": {
     "test": "node tests/run_tests.js",
     "start": "python3 -m http.server 8000",
-    "build:report": "cd report && tectonic main.tex"
+    "build:report": "cd report && tectonic main.tex",
+    "lgc": "node bin/lgc.js"
   },
-  "engines": { "node": ">=16" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT",
+  "bin": {
+    "lgc": "bin/lgc.js"
+  }
 }
