@@ -15,7 +15,7 @@
  *   used at   : lines where it is read
  *
  * Semantic errors detected:
- *   1. Undefined signal used in an expression
+ *   1. Undefined signal used in an expression (with a "did you mean" hint for typos)
  *   2. Signal used before it is assigned
  *   3. Output (or wire) assigned twice
  *   4. Assigning a value to an INPUT
@@ -29,6 +29,30 @@
 
 const TEMP_NAME = /^t\d+$/;
 const TARGET_RESERVED = ["module", "endmodule", "wire", "assign", "reg", "begin", "end", "always"];
+
+// Edit distance between two names (insertions, deletions, substitutions).
+function levenshtein(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// Closest known name to a misspelt one, if it is close enough to be a typo.
+function suggestName(name, known) {
+  if (name.length < 2) return null;
+  const limit = Math.max(1, Math.floor(name.length / 3));
+  let best = null, bestDist = Infinity;
+  for (const k of known) {
+    const dist = levenshtein(name.toLowerCase(), k.toLowerCase());
+    if (dist < bestDist) { best = k; bestDist = dist; }
+  }
+  return bestDist <= limit ? best : null;
+}
 
 function analyze(ast) {
   const symbols = new Map();
@@ -60,7 +84,10 @@ function analyze(ast) {
       case "Identifier": {
         const s = symbols.get(expr.name);
         if (!s) {
-          error(`Undefined signal '${expr.name}' (declare it with INPUT or assign it first)`, expr);
+          const guess = suggestName(expr.name, [...symbols.keys()]);
+          error(guess
+            ? `Undefined signal '${expr.name}' (did you mean '${guess}'?)`
+            : `Undefined signal '${expr.name}' (declare it with INPUT or assign it first)`, expr);
         } else if (s.kind !== "input" && s.assignedAt === null) {
           error(`'${expr.name}' is used before it is assigned`, expr);
         } else {
