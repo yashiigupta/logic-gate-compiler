@@ -13,6 +13,7 @@ const TARGETS = {
   verilog: { label: "Verilog", file: "circuit.v",   note: "Synthesizable Verilog module (continuous assignments)." },
   vhdl:    { label: "VHDL",    file: "circuit.vhd", note: "IEEE std_logic_1164 entity with a dataflow architecture." },
   c:       { label: "C",       file: "circuit.c",   note: "C simulator: compile with  cc circuit.c && ./a.out  to print the truth table." },
+  nand:    { label: "NAND netlist", file: "circuit_nand.v", note: "Technology-mapped gate-level Verilog using only 2-input NAND primitives." },
 };
 
 // Views available for each phase (first one opens when the phase pad is clicked).
@@ -204,9 +205,13 @@ function bindSimulator() {
   }));
 }
 
+function targetSource(r) {
+  return activeTarget === "nand" ? r.output.nand.netlist : r.output[activeTarget];
+}
+
 function bindTargetBar(r) {
   document.querySelectorAll("[data-target]").forEach((b) => (b.onclick = () => { activeTarget = b.dataset.target; showTab("target"); }));
-  const code = r.output[activeTarget];
+  const code = targetSource(r);
   $("copyCode").onclick = async () => {
     try { await navigator.clipboard.writeText(code); $("copyCode").textContent = "Copied ✔"; }
     catch { $("copyCode").textContent = "Copy failed"; }
@@ -301,7 +306,11 @@ const RENDERERS = {
       `<span class="spacer"></span><button class="ghost" id="copyCode">Copy</button>` +
       `<button class="ghost" id="downloadCode">Download ${t.file}</button></div>` +
       `<p class="note">${t.note} Generated from the optimized IR.</p>` +
-      codeBlock(r.output[activeTarget].split("\n"));
+      (activeTarget === "nand"
+        ? `<p class="${r.output.nand.equivalent ? "ok-badge" : "err-badge"}">${r.output.nand.gates} NAND gates · ` +
+          `${r.output.nand.equivalent ? "✔ equivalent to the optimized circuit on every row" : "✘ not equivalent"}</p>`
+        : "") +
+      codeBlock(targetSource(r).split("\n"));
   },
 
   truth: (r) => {

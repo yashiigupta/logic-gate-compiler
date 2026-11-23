@@ -16,6 +16,7 @@ const files = [
   "src/compiler/ir.js",
   "src/compiler/optimizer.js",
   "src/compiler/minimizer.js",
+  "src/compiler/techmap.js",
   "src/compiler/codegen.js",
   "src/compiler/pipeline.js",
   "src/ui/examples.js",

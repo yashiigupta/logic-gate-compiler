@@ -4,6 +4,7 @@
  * Input : optimized three-address code + symbol table
  * Output:
  *   1. Target code   — synthesizable VERILOG and VHDL, plus a C simulator
+ *                      and a NAND-only gate-level netlist (see techmap.js)
  *   2. Truth table   — value of every output for every input combination
  *   3. Equivalence   — proof that optimized code == unoptimized code
  *   4. Gate count    — before vs after optimization
@@ -157,10 +158,31 @@ function countGates(code) {
   return code.filter((i) => i.op !== "COPY").length;
 }
 
+// Technology mapping to NAND gates, checked against the optimized IR on every row.
+function buildNand(optimizedCode, inputs, outputs) {
+  const code = mapToNand(optimizedCode, outputs);
+  let equivalent = true;
+  const rows = Math.min(2 ** inputs.length, MAX_TRUTH_TABLE_ROWS);
+  for (let k = 0; k < rows && equivalent; k++) {
+    const values = {};
+    inputs.forEach((name, idx) => { values[name] = (k >> (inputs.length - 1 - idx)) & 1; });
+    const a = runIR(optimizedCode, values), b = runIR(code, values);
+    if (outputs.some((o) => a[o] !== b[o])) equivalent = false;
+  }
+  return {
+    code,
+    gates: code.filter((i) => i.op === "NAND").length,
+    equivalent,
+    netlist: generateNandNetlist(code, inputs, outputs),
+  };
+}
+
 function generateCode(originalCode, optimizedCode, symbols) {
   const inputs = symbols.filter((s) => s.kind === "input").map((s) => s.name);
   const outputs = symbols.filter((s) => s.kind === "output").map((s) => s.name);
+  const nand = buildNand(optimizedCode, inputs, outputs);
   return {
+    nand,
     verilog: generateVerilog(optimizedCode, inputs, outputs),
     vhdl: generateVHDL(optimizedCode, inputs, outputs),
     c: generateC(optimizedCode, inputs, outputs),
