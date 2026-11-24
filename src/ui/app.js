@@ -32,7 +32,7 @@ const PHASE_INFO = {
   semantic:  "Every signal checked and recorded in the symbol table.",
   ir:        "One operator per instruction; t1, t2 … are temporaries.",
   optimizer: "Boolean algebra to a fixed point, then Quine–McCluskey.",
-  codegen:   "Verilog, VHDL and C from the optimized IR, plus a proof of equivalence.",
+  codegen:   "Verilog, VHDL, C, a NAND-only netlist and a testbench from one IR, with a proof of equivalence.",
 };
 const PHASE_TAB = Object.fromEntries(Object.entries(PHASE_VIEWS).map(([p, v]) => [p, v[0][0]]));
 const TAB_PHASE = { tokens: "lexer", ast: "parser", symbols: "semantic", ir: "ir", optimized: "optimizer", kmap: "optimizer", target: "codegen", truth: "codegen", circuit: "codegen", simulate: "codegen" };
@@ -285,8 +285,43 @@ const table = (headers, rows) =>
   `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>` +
   `<tbody>${rows.map((row) => `<tr>${row.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 
-const codeBlock = (lines) =>
-  `<pre class="code">${lines.map((l, i) => `<span class="ln">${i + 1}</span>${esc(l)}`).join("\n") || "(empty)"}</pre>`;
+/* ---------------- syntax highlighting ---------------- */
+
+const KEYWORDS_BY_LANG = {
+  tac:       ["AND", "OR", "NOT", "XOR", "XNOR", "NAND", "NOR"],
+  verilog:   ["module", "endmodule", "input", "output", "wire", "reg", "assign", "nand", "integer", "task", "endtask",
+              "begin", "end", "initial", "if", "else"],
+  vhdl:      ["library", "use", "all", "entity", "is", "port", "in", "out", "end", "architecture", "of", "signal", "begin",
+              "and", "or", "not", "xor", "xnor", "nand", "nor", "std_logic"],
+  c:         ["include", "void", "int", "for", "return", "printf"],
+};
+KEYWORDS_BY_LANG.testbench = KEYWORDS_BY_LANG.verilog;
+KEYWORDS_BY_LANG.nand = KEYWORDS_BY_LANG.verilog;
+
+// Tokenizes one line into comment / string / number / keyword / temporary spans.
+function highlight(line, lang) {
+  const kw = new Set(KEYWORDS_BY_LANG[lang] || []);
+  const comment = lang === "vhdl" ? "--" : lang === "tac" ? "#" : "//";
+  const re = /(\/\*.*?\*\/|"(?:[^"\\]|\\.)*"|\d+'b[01]+|'[01]'|\b\d+\b|`\w+|\$\w+|[A-Za-z_][A-Za-z0-9_]*)/g;
+  const cut = line.indexOf(comment);
+  const code = cut >= 0 && !(lang === "c" && line.trimStart().startsWith("#")) ? line.slice(0, cut) : line;
+  const rest = code.length < line.length ? line.slice(code.length) : "";
+  let out = "", last = 0;
+  for (const m of code.matchAll(re)) {
+    out += esc(code.slice(last, m.index));
+    const t = m[0];
+    const cls = t.startsWith("/*") ? "cm" : t.startsWith('"') ? "st" : /^(\d|')/.test(t) ? "nu"
+      : t.startsWith("$") || t.startsWith("`") ? "sy" : kw.has(t) ? "kw" : /^(t\d+|_n\d+)$/.test(t) ? "tmp" : null;
+    out += cls ? `<span class="${cls}">${esc(t)}</span>` : esc(t);
+    last = m.index + t.length;
+  }
+  out += esc(code.slice(last));
+  if (rest) out += `<span class="cm">${esc(rest)}</span>`;
+  return out;
+}
+
+const codeBlock = (lines, lang = "tac") =>
+  `<pre class="code">${lines.map((l, i) => `<span class="ln">${i + 1}</span>${highlight(l, lang)}`).join("\n") || "(empty)"}</pre>`;
 
 const RENDERERS = {
   tokens: (r) =>
@@ -371,7 +406,7 @@ const RENDERERS = {
         ? `<p class="${r.output.nand.equivalent ? "ok-badge" : "err-badge"}">${r.output.nand.gates} NAND gates · ` +
           `${r.output.nand.equivalent ? "✔ equivalent to the optimized circuit on every row" : "✘ not equivalent"}</p>`
         : "") +
-      codeBlock(targetSource(r).split("\n"));
+      codeBlock(targetSource(r).split("\n"), activeTarget);
   },
 
   truth: (r) => {

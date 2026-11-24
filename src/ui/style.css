@@ -96,7 +96,7 @@ section { background: var(--card); border: 1px solid var(--border); border-radiu
 
 .editor { display: flex; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--sunk); }
 .editor:focus-within { border-color: var(--accent); }
-.editor textarea { flex: 1; height: 340px; resize: none; border: 0; outline: none; background: transparent; white-space: pre; overflow: auto;
+.editor textarea { font-variant-ligatures: none; flex: 1; height: 340px; resize: none; border: 0; outline: none; background: transparent; white-space: pre; overflow: auto;
   font-family: var(--mono); font-size: 14px; line-height: 1.5; padding: 12px; tab-size: 2; }
 .gutter { margin: 0; padding: 12px 8px; min-width: 42px; height: 340px; text-align: right; font-family: var(--mono); font-size: 14px;
   line-height: 1.5; color: var(--muted); border-right: 1px solid var(--border); overflow: hidden; user-select: none; }
@@ -154,7 +154,13 @@ tbody tr:hover td { background: rgba(127,127,127,0.06); }
 .outcol { color: var(--copper); }
 .v1 { color: var(--copper); } .v0 { color: var(--muted); }
 
-pre.code { font-family: var(--mono); font-size: 13px; background: var(--code-bg); color: var(--code-text); padding: 14px; border-radius: var(--r-md); overflow: auto; line-height: 1.65; margin: 6px 0; }
+pre.code { font-variant-ligatures: none; font-family: var(--mono); font-size: 13px; background: var(--code-bg); color: var(--code-text); padding: 14px; border-radius: var(--r-md); overflow: auto; line-height: 1.65; margin: 6px 0; }
+pre.code .kw { color: #8fd3b0; font-weight: 600; }
+pre.code .nu { color: #f0b57a; }
+pre.code .st { color: #e6d48a; }
+pre.code .cm { color: var(--code-dim); font-style: italic; }
+pre.code .sy { color: #c6a8f0; }
+pre.code .tmp { color: #9fb8ae; opacity: 0.85; }
 pre.code .ln { display: inline-block; width: 30px; color: var(--code-dim); user-select: none; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
