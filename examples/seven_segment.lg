@@ -1,0 +1,11 @@
+# BCD to seven-segment decoder (digits 0-9), b3 is the most significant bit
+INPUT b3, b2, b1, b0;
+OUTPUT sa, sb, sc, sd, se, sf, sg;
+
+sa = b3 OR b1 OR (b2 AND b0) OR (NOT b2 AND NOT b0);
+sb = NOT b2 OR (NOT b1 AND NOT b0) OR (b1 AND b0);
+sc = b2 OR NOT b1 OR b0;
+sd = b3 OR (NOT b2 AND NOT b0) OR (b1 AND NOT b0) OR (b2 AND NOT b1 AND b0) OR (NOT b2 AND b1);
+se = (NOT b2 AND NOT b0) OR (b1 AND NOT b0);
+sf = b3 OR (NOT b1 AND NOT b0) OR (b2 AND NOT b1) OR (b2 AND NOT b0);
+sg = b3 OR (b2 AND NOT b1) OR (NOT b2 AND b1) OR (b1 AND NOT b0);

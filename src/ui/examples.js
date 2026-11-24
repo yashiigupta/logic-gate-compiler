@@ -89,6 +89,31 @@ gt = (a1 AND NOT b1) OR (e1 AND a0 AND NOT b0);
 lt = NOT eq AND NOT gt;`,
   },
   {
+    name: "4-bit ripple-carry adder (9 inputs)",
+    code: `# 4-bit ripple-carry adder: S = A + B + cin
+INPUT a3, a2, a1, a0, b3, b2, b1, b0, cin;
+OUTPUT s3, s2, s1, s0, cout;
+
+p0 = a0 XOR b0;  s0 = p0 XOR cin;  c1 = (a0 AND b0) OR (p0 AND cin);
+p1 = a1 XOR b1;  s1 = p1 XOR c1;   c2 = (a1 AND b1) OR (p1 AND c1);
+p2 = a2 XOR b2;  s2 = p2 XOR c2;   c3 = (a2 AND b2) OR (p2 AND c2);
+p3 = a3 XOR b3;  s3 = p3 XOR c3;   cout = (a3 AND b3) OR (p3 AND c3);`,
+  },
+  {
+    name: "BCD to 7-segment decoder",
+    code: `# BCD to seven-segment decoder (digits 0-9), b3 is the most significant bit
+INPUT b3, b2, b1, b0;
+OUTPUT sa, sb, sc, sd, se, sf, sg;
+
+sa = b3 OR b1 OR (b2 AND b0) OR (NOT b2 AND NOT b0);
+sb = NOT b2 OR (NOT b1 AND NOT b0) OR (b1 AND b0);
+sc = b2 OR NOT b1 OR b0;
+sd = b3 OR (NOT b2 AND NOT b0) OR (b1 AND NOT b0) OR (b2 AND NOT b1 AND b0) OR (NOT b2 AND b1);
+se = (NOT b2 AND NOT b0) OR (b1 AND NOT b0);
+sf = b3 OR (NOT b1 AND NOT b0) OR (b2 AND NOT b1) OR (b2 AND NOT b0);
+sg = b3 OR (b2 AND NOT b1) OR (NOT b2 AND b1) OR (b1 AND NOT b0);`,
+  },
+  {
     name: "❌ Lexical error",
     code: `INPUT a, b;
 OUTPUT out;
