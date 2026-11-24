@@ -5,27 +5,12 @@
  * The compiler files are plain browser scripts, so we load them into one
  * shared sandbox (the same way the browser does with <script> tags).
  */
-const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
+const { spawnSync } = require("child_process");
+const { loadCompiler } = require("../src/node/loader.js");
 
-const files = [
-  "src/compiler/lexer.js",
-  "src/compiler/parser.js",
-  "src/compiler/semantic.js",
-  "src/compiler/ir.js",
-  "src/compiler/optimizer.js",
-  "src/compiler/minimizer.js",
-  "src/compiler/techmap.js",
-  "src/compiler/codegen.js",
-  "src/compiler/pipeline.js",
-  "src/ui/examples.js",
-];
+const C = loadCompiler(["src/ui/examples.js"]);
 const root = path.join(__dirname, "..");
-const source = files.map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
-const C = vm.runInNewContext(
-  source + "\n;({ compile, tokenize, formatInstruction, EXAMPLES })", {}
-);
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -177,6 +162,69 @@ test("C: emits a circuit() function and a truth-table main()", () => {
 test("C: keyword signal names get a trailing underscore", () => {
   const c = C.compile("INPUT int; OUTPUT y; y = NOT int;").output.c;
   assert(c.includes("int y = !int_;"), c);
+});
+
+console.log("\nTechnology mapping (NAND-only)");
+test("every example maps to NAND gates only and stays equivalent", () => {
+  for (const ex of C.EXAMPLES.filter((e) => !e.name.startsWith("❌"))) {
+    const n = C.compile(ex.code).output.nand;
+    assert(n.code.every((i) => i.op === "NAND" || i.op === "COPY"), ex.name + ": non-NAND gate");
+    assert(n.equivalent, ex.name + ": not equivalent");
+  }
+});
+test("NOT a maps to one NAND, AND to two, XOR to four", () => {
+  const gates = (expr) => C.compile(`INPUT a, b; OUTPUT y; y = ${expr};`).output.nand.gates;
+  assert(gates("NOT a") === 1 && gates("a AND b") === 2 && gates("a XOR b") === 4,
+    [gates("NOT a"), gates("a AND b"), gates("a XOR b")].join(","));
+});
+test("inverter pairs are removed: NOT (a NAND b) via AND then NOT", () => {
+  const n = C.compile("INPUT a, b; OUTPUT y; w = a AND b; y = NOT w;").output.nand;
+  assert(n.gates === 1, `${n.gates} gates`);
+});
+test("netlist uses the nand primitive", () => {
+  const v = C.compile("INPUT a, b; OUTPUT y; y = a OR b;").output.nand.netlist;
+  assert(/nand g1 \(_n\d+, a, a\);/.test(v) && v.includes("module circuit_nand"), v);
+});
+
+console.log("\nDiagnostics");
+test("misspelt signal gets a did-you-mean hint", () => {
+  const r = C.compile("INPUT carry_in; OUTPUT y; y = NOT cary_in;");
+  assert(r.errors[0].message.includes("did you mean 'carry_in'"), r.errors[0].message);
+});
+test("one-letter names get no misleading hint", () => {
+  const r = C.compile("INPUT a; OUTPUT y; y = NOT c;");
+  assert(!r.errors[0].message.includes("did you mean"), r.errors[0].message);
+});
+
+console.log("\nMetrics and testbench");
+test("critical path depth of a full adder is 3 gate levels", () => {
+  const s = C.compile("INPUT a, b, cin; OUTPUT sum, cout; p = a XOR b; sum = p XOR cin; cout = (a AND b) OR (p AND cin);").output.stats;
+  assert(s.depthAfter === 3, String(s.depthAfter));
+  assert(s.mixAfter.XOR === 2 && s.mixAfter.AND === 2 && s.mixAfter.OR === 1, JSON.stringify(s.mixAfter));
+});
+test("testbench checks every truth-table row", () => {
+  const tb = C.compile("INPUT a, b; OUTPUT y; y = a AND b;").output.testbench;
+  assert((tb.match(/check\(1'b/g) || []).length === 4, tb);
+  assert(tb.includes("circuit uut (.a(a), .b(b), .y(y));"), tb);
+});
+
+console.log("\nCommand-line compiler");
+const lgc = (args, input) => spawnSync("node", [path.join(root, "bin/lgc.js"), ...args], { input, encoding: "utf8" });
+test("lgc compiles a file to Verilog", () => {
+  const r = lgc([path.join(root, "examples/full_adder.lg")]);
+  assert(r.status === 0 && r.stdout.includes("module circuit("), r.stderr);
+});
+test("lgc reads stdin and dumps a phase", () => {
+  const r = lgc(["-", "--emit", "ir"], "INPUT a, b; OUTPUT y; y = a AND b;");
+  assert(r.status === 0 && r.stdout.trim() === "y = a AND b", r.stdout);
+});
+test("lgc reports errors gcc-style and exits with 1", () => {
+  const r = lgc(["--no-color", path.join(root, "examples/errors.lg")]);
+  assert(r.status === 1, "status " + r.status);
+  assert(/errors\.lg:5:5: error \[Semantic\]/.test(r.stderr), r.stderr);
+});
+test("lgc rejects an unknown target with exit 2", () => {
+  assert(lgc(["x.lg", "-t", "pascal"]).status === 2, "expected usage error");
 });
 
 console.log("\nAll examples");
