@@ -1,0 +1,44 @@
+\section{Literature Review}\label{sec:related}
+
+\subsection{Compiler construction}
+The phase structure used here follows the classical treatment of Aho
+\emph{et al.}~\cite{aho2006compilers} and Appel~\cite{appel2002modern}:
+a hand-written scanner, a recursive-descent parser for an LL(1) grammar, and
+three-address code as the intermediate representation. Peephole
+optimization was introduced by McKeeman~\cite{mckeeman1965peephole} as a
+small window of instructions rewritten by local rules; our folding and
+algebraic passes are peephole rules applied to a fixed point, and
+common sub-expression and dead-code elimination follow
+Muchnick~\cite{muchnick1997advanced}. Modern compilers such as
+LLVM~\cite{lattner2004llvm} separate front end, optimizer and back ends around a
+single IR, which is the structure we use to support five targets.
+
+\subsection{Boolean minimization}
+Shannon showed that switching circuits can be analysed with boolean
+algebra~\cite{shannon1938symbolic}, which justifies optimizing circuits by
+algebraic rewriting. Karnaugh maps~\cite{karnaugh1953map} give a visual method
+for up to about six variables. Quine~\cite{quine1952} and
+McCluskey~\cite{mccluskey1956} turned this into a tabular algorithm that finds
+all prime implicants; selecting a minimum cover from them is NP-hard in general
+and is solved exactly by Petrick's method~\cite{petrick1956direct} or
+approximately by heuristics. Espresso~\cite{brayton1984logic} scales two-level
+minimization to large functions with heuristic expansion and reduction.
+We implement Quine--McCluskey with essential-prime selection and a greedy cover,
+and show the K-map for small inputs.
+
+\subsection{Synthesis and technology mapping}
+Logic synthesis tools such as ABC~\cite{brayton2010abc} and the open-source
+Yosys suite~\cite{wolf2013yosys} map optimized logic onto a library of cells.
+NAND is functionally complete, so a NAND-only mapping is the simplest instance
+of this step, and corresponds to instruction selection in a software compiler.
+Our mapper replaces each IR operator with a fixed NAND pattern and then removes
+back-to-back inverters, a peephole pass at the gate level.
+
+\subsection{Educational and visual tools}
+Tools such as JFLAP~\cite{rodger2006jflap} let students experiment with automata
+and grammars, and Compiler Explorer~\cite{godbolt} shows the machine code a
+compiler produces for a source fragment. Both expose only one stage of the
+pipeline. Our tool shows every phase for one language at once, and links the
+compiler output back to the hardware it describes through the truth table,
+circuit diagram and simulator. For verification we rely on Icarus
+Verilog~\cite{icarus}, an open-source Verilog simulator.

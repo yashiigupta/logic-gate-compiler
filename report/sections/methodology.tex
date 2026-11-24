@@ -33,7 +33,37 @@ primary     -> ID | CONSTANT | "(" or_expr ")"
 The driver (\texttt{pipeline.js}) runs the phases in order and records each
 phase's status as \emph{ok}, \emph{error} or \emph{skipped}. When a phase reports
 errors, compilation stops there, as in a production compiler, and the interface
-shows later phases as not reached. Table~\ref{tab:phases} summarises the phases.
+shows later phases as not reached. Fig.~\ref{fig:pipeline} shows the data flow
+and Table~\ref{tab:phases} summarises the phases.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=3.2mm and 3mm,
+  box/.style={draw, rounded corners=2pt, minimum width=17mm, minimum height=6mm, align=center},
+  tgt/.style={draw, dashed, rounded corners=2pt, minimum height=5mm, align=center, inner sep=2pt},
+  >={Stealth[length=1.6mm]}]
+\node[box] (lex) {1 Lexer};
+\node[box, right=of lex] (par) {2 Parser};
+\node[box, right=of par] (sem) {3 Semantic};
+\node[box, below=of sem] (ir) {4 IR (TAC)};
+\node[box, left=of ir] (opt) {5 Optimizer};
+\node[box, left=of opt] (qm) {5b Q--M};
+\node[box, below=of opt] (tm) {6a NAND map};
+\node[box, right=of tm] (cg) {6 Codegen};
+\node[tgt, below=4mm of cg, xshift=-12mm] (targets) {Verilog \,·\, VHDL \,·\, C \,·\, NAND netlist \,·\, testbench};
+\draw[->] (lex) -- (par);
+\draw[->] (par) -- (sem);
+\draw[->] (sem) -- (ir);
+\draw[->] (ir) -- (opt);
+\draw[->] (opt) -- (qm);
+\draw[->] (opt) -- (tm);
+\draw[->] (opt) -- (cg);
+\draw[->] (tm) -- (cg);
+\draw[->] (cg) -- (targets);
+\end{tikzpicture}
+\caption{Data flow through the compiler. Every back end reads the same TAC.}
+\label{fig:pipeline}
+\end{figure}
 
 \begin{table}[t]
 \caption{Compiler phases, their input and output}\label{tab:phases}
@@ -46,7 +76,8 @@ Phase & Input $\rightarrow$ Output & Technique \\ \midrule
 3 Semantic & AST $\rightarrow$ symbol table & two-pass checks \\
 4 IR       & AST $\rightarrow$ TAC & post-order walk \\
 5 Optimize & TAC $\rightarrow$ TAC, SOP & fixed point + QM \\
-6 Codegen  & TAC $\rightarrow$ Verilog/VHDL/C & template emission \\ \bottomrule
+6a Mapping & TAC $\rightarrow$ NAND TAC & pattern rewrite \\
+6 Codegen  & TAC $\rightarrow$ 5 targets & template emission \\ \bottomrule
 \end{tabular}
 \end{table}
 
@@ -74,7 +105,10 @@ signals, use before assignment (which also rules out combinational loops),
 outputs assigned twice, assignment to an input, outputs never assigned,
 duplicate declarations, and names reserved for compiler temporaries
 (\texttt{t1}, \texttt{t2}, \ldots) or the target language. Unused inputs and
-unused wires produce warnings rather than errors.
+unused wires produce warnings rather than errors. For an undefined name the
+analyser computes the Levenshtein distance to every declared signal and, when the
+closest one is within a third of the name's length, suggests it:
+\emph{``Undefined signal `cary\_in' (did you mean `carry\_in'?)''}.
 
 \subsection{Phase 4: Intermediate code generation}
 A post-order traversal of each assignment's expression emits three-address code
@@ -104,6 +138,17 @@ the rest of the cover is chosen greedily. The result is reported as a minimal
 sum-of-products and drawn as a Karnaugh map for two to four inputs. Outputs that
 reduce to a constant raise a warning.
 
+\subsection{Phase 6a: Technology mapping}
+NAND is functionally complete, so the mapper rewrites every IR operator into a
+fixed pattern of 2-input NAND gates: \texttt{NOT} needs one, \texttt{AND} two,
+\texttt{OR} three and \texttt{XOR} four. The patterns create back-to-back
+inverters, e.g.\ \texttt{AND} followed by \texttt{NOT}, so a gate-level peephole
+pass replaces \texttt{NAND(NAND(y,y), NAND(y,y))} by \texttt{y} and a backward
+liveness walk removes the dead nets. Generated nets are named \texttt{\_n1},
+\texttt{\_n2}, \ldots, which cannot collide with user names because source
+identifiers start with a letter. The mapped netlist is checked against the
+optimized IR on every input row.
+
 \subsection{Phase 6: Code generation}
 From the optimized TAC the generator emits:
 \begin{itemize}
@@ -112,10 +157,23 @@ From the optimized TAC the generator emits:
         architecture, writing VHDL keywords such as \texttt{out} as extended
         identifiers (\texttt{\textbackslash out\textbackslash});
   \item \emph{C}: a \texttt{circuit()} function plus a \texttt{main()} that
-        prints the full truth table, with C keywords suffixed by \texttt{\_}.
+        prints the full truth table, with C keywords suffixed by \texttt{\_};
+  \item \emph{NAND netlist}: structural Verilog built from \texttt{nand}
+        primitives;
+  \item \emph{Testbench}: a self-checking Verilog module that drives every
+        truth-table row into the generated circuit and compares the outputs.
 \end{itemize}
 It also builds the truth table from both the original and the optimized TAC and
-flags whether they agree on every row.
+flags whether they agree on every row, and reports the critical-path depth and
+the gate count per operator before and after optimization.
+
+\subsection{Command-line compiler}
+\texttt{lgc} loads the same source files as the browser into a Node.js sandbox.
+It reads a file or standard input, writes any target with \texttt{-t}, dumps any
+intermediate phase with \texttt{--emit} (tokens, AST, symbols, IR, optimized IR,
+SOP, truth table, statistics), and prints diagnostics as
+\texttt{file:line:col: error [Phase] message}. It exits with 1 on compile
+errors and 2 on bad usage, so it can be used in scripts and CI.
 
 \subsection{User interface}
 The front end is static HTML, CSS and JavaScript. The pipeline is drawn as a
@@ -125,5 +183,7 @@ gutter that marks error lines; clicking a message moves the cursor to the
 reported line and column. The phase views show tokens, the AST (SVG tree), the symbol table, TAC, optimized TAC with
 the change log, the K-map and SOP, target code with copy/download, the truth
 table, the circuit diagram and a simulator in which inputs are toggled and
-outputs update immediately. Programs can be shared as links that encode the
-source in the URL hash. A dark theme is available.
+outputs update immediately. The optimization view adds a gate-mix chart and
+critical-path depth, code views are syntax highlighted, and the truth table and
+AST can be exported as CSV, JSON or Graphviz DOT. Programs can be shared as links
+that encode the source in the URL hash, and a dark theme is available.

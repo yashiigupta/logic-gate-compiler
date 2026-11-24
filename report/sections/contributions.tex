@@ -1,22 +1,35 @@
 \section{Individual Member Contributions}\label{sec:contrib}
-The breakdown below follows the project's Git history; each member can explain
-the modules listed against their name.
+Work was split by compiler module so that each member owns complete phases
+end to end. The breakdown matches the project's Git history, where each member
+authored ten commits.
 
 \begin{itemize}
-  \item \textbf{Yashi Gupta (Team Lead)}: initial compiler pipeline (lexer,
-        recursive-descent parser, semantic analyser, TAC generator, peephole
-        optimizer, Verilog generator) and the first version of the visualizer;
-        XNOR in the lexer and parser; VHDL and C code generators; dark theme;
-        new example circuits; methodology section of this report; README.
-  \item \textbf{Vaiditya Tanwar}: XNOR support in the IR, optimizer and code
-        generator; Quine--McCluskey minimizer; complement law and
-        constant-output warnings; K-map/SOP view; CI and GitHub Pages
-        deployment; abstract and introduction of this report; viva notes.
-  \item \textbf{Yash Lunawat}: multi-target code view with copy/download;
-        interactive simulator; shareable links; interface redesign (light and
-        dark themes); results section of this report.
-  \item \textbf{Member 4 (pk15sk30)}: editor gutter with error markers and
-        click-to-jump; extended test suite (XNOR, QM, VHDL, C); npm scripts;
-        pipeline-as-navigation and per-phase views in the interface; contributions, future scope and
-        conclusion of this report.
+  \item \textbf{Yashi Gupta} --- front end and tooling: project setup, the
+        lexer, the recursive-descent parser with panic-mode recovery, the
+        pipeline driver, XNOR in the lexer and parser, the \texttt{lgc}
+        command-line compiler, npm scripts, the language specification and
+        architecture documents, the README, and the abstract, introduction and
+        references of this report.
+  \item \textbf{Vaiditya Tanwar} --- middle end: three-address code generation
+        and the IR interpreter, the peephole optimizer (folding, algebraic and
+        complement laws, CSE, DCE), XNOR in the IR and optimizer, the
+        Quine--McCluskey minimizer and its K-map view, the constant-output
+        warning, NAND technology mapping with inverter-pair removal, the viva
+        notes, and the methodology section of this report.
+  \item \textbf{Yash Lunawat} --- interactive visualization: the editor and
+        phase renderers, the SVG parse tree and circuit diagram, the target
+        code view with copy and download, the simulator, share links, the light
+        and dark themes and the interface redesign, pipeline navigation, the
+        gate-mix and depth view, and the CSV/JSON/DOT exports.
+  \item \textbf{Prabhat Kumar} --- semantic analysis and testing: the semantic
+        analyser and symbol table, Levenshtein ``did you mean'' diagnostics,
+        the editor gutter and click-to-jump error navigation, the example
+        programs, the 54-test suite, the contributions and future-scope
+        sections, and the literature review of this report.
+  \item \textbf{Rishabh Gusain} --- back end and verification: the Verilog,
+        VHDL and C generators, the truth table and equivalence check, the
+        self-checking testbench generator, Icarus Verilog simulation of every
+        example, CI and GitHub Pages deployment, the ripple-carry adder and
+        seven-segment examples, syntax highlighting, and the results section of
+        this report.
 \end{itemize}

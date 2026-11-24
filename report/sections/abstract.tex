@@ -3,22 +3,24 @@ Digital circuits are usually described with hardware description languages
 (HDLs) such as Verilog and VHDL, whose compilers are large and opaque to
 students. This paper presents the \emph{Logic Gate Compiler}, a complete
 compiler for a small boolean logic language that exposes every classical
-compilation phase. Source programs that declare inputs, outputs and gate-level
-equations are taken through lexical analysis, recursive-descent parsing with
-panic-mode error recovery, semantic analysis with a symbol table, generation of
-three-address code (TAC), a fixed-point optimizer (constant folding, algebraic
-laws, copy propagation, common sub-expression elimination and dead-code
-elimination) followed by global Quine--McCluskey minimization, and code
-generation for three targets: Verilog, VHDL and a C simulator. A browser-based
-interface shows the output of every phase live: token table, abstract syntax
-tree, symbol table, TAC before and after optimization, Karnaugh map, target
-code, truth table, circuit diagram and an interactive simulator. Correctness is
-established by an IR interpreter that proves the optimized program equivalent
-to the unoptimized one on every input row, and by an automated suite of 40
-tests. On the bundled examples the optimizer removes up to 87.5\% of gates.
+compilation phase. Programs that declare inputs, outputs and gate-level
+equations pass through lexical analysis, recursive-descent parsing with
+panic-mode error recovery, semantic analysis with a symbol table and
+``did you mean'' diagnostics, generation of three-address code (TAC), a
+fixed-point peephole optimizer, exact two-level minimization with
+Quine--McCluskey, technology mapping to NAND gates, and code generation for
+five targets: Verilog, VHDL, C, a gate-level NAND netlist and a self-checking
+Verilog testbench. A browser interface shows the output of every phase live,
+and a command-line compiler exposes the same pipeline. Correctness is
+established at four levels: an IR interpreter proves the optimized and mapped
+circuits equivalent to the source on every input row, 54 automated tests cover
+every phase, every generated Verilog module and NAND netlist passes its
+generated testbench in Icarus Verilog, and the generated C compiles with
+\texttt{-Wall -Werror}. On the bundled examples the optimizer removes up to
+87.5\% of gates, and 46\% on a BCD to seven-segment decoder.
 \end{abstract}
 
 \begin{IEEEkeywords}
 compiler design, lexical analysis, recursive descent parsing, three-address code,
-code optimization, Quine--McCluskey, Verilog, VHDL, visualization
+code optimization, Quine--McCluskey, technology mapping, Verilog, VHDL, visualization
 \end{IEEEkeywords}

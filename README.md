@@ -4,8 +4,9 @@ A compiler for a small **boolean logic language**. You write a circuit as equati
 (`out = (a AND b) OR NOT c;`). The compiler runs all six classic compiler phases and
 shows the output of each one live in the browser: tokens, parse tree, symbol table,
 three-address code, optimized code, a **K-map** with the Quine–McCluskey minimal form,
-target code in **Verilog, VHDL and C**, a **truth table**, a **circuit diagram** and a
-live **simulator**.
+target code in **Verilog, VHDL, C, a NAND-only netlist and a self-checking testbench**,
+a **truth table**, a **circuit diagram** and a live **simulator**. The same compiler runs
+from the command line as `lgc`.
 
 📄 IEEE report: [`report/main.pdf`](report/main.pdf) (LaTeX source in `report/`).
 
@@ -26,8 +27,21 @@ python3 -m http.server 8000      # then open http://localhost:8000
 **Run the automated tests** (requires Node.js 16+):
 
 ```bash
-npm test            # or: node tests/run_tests.js
+npm test            # or: node tests/run_tests.js   (54 tests)
+npm run verify:hdl  # simulate every example in Icarus Verilog (needs iverilog + gcc)
 ```
+
+**Command-line compiler:**
+
+```bash
+node bin/lgc.js examples/full_adder.lg              # Verilog to stdout
+node bin/lgc.js examples/full_adder.lg -t vhdl      # verilog | vhdl | c | nand | testbench
+node bin/lgc.js examples/seven_segment.lg -e sop    # tokens | ast | symbols | ir | opt | sop | truth | stats
+echo "INPUT a; OUTPUT y; y = NOT NOT a;" | node bin/lgc.js - -e opt
+```
+
+Errors are printed as `file:line:col: error [Phase] message`; the exit status is 1 on
+compile errors and 2 on bad usage.
 
 **Build the report** (needs [Tectonic](https://tectonic-typesetting.github.io)):
 
@@ -119,7 +133,8 @@ marked *skipped*, just like in a real compiler.
 | 4 | IR | `src/compiler/ir.js` | AST → TAC | Post-order tree walk, temporaries `t1, t2…` |
 | 5 | Optimization | `src/compiler/optimizer.js` | TAC → smaller TAC | Folding, algebraic laws, CSE, dead-code elimination |
 | 5b | Minimization | `src/compiler/minimizer.js` | TAC → minimal SOP | Quine–McCluskey, essential primes, K-map |
-| 6 | Code gen | `src/compiler/codegen.js` | TAC → Verilog, VHDL, C + truth table | IR interpreter proves optimized == original |
+| 6a | Tech mapping | `src/compiler/techmap.js` | TAC → NAND-only TAC | Fixed NAND patterns + inverter-pair removal |
+| 6 | Code gen | `src/compiler/codegen.js` | TAC → Verilog, VHDL, C, NAND netlist, testbench | IR interpreter proves optimized == original |
 | – | Driver | `src/compiler/pipeline.js` | runs phases 1–6 | Stops at the first failing phase |
 
 ---
@@ -132,7 +147,7 @@ marked *skipped*, just like in a real compiler.
 | Lexical | Invalid constant | `x = 2;` |
 | Syntax | Missing bracket / operand / semicolon | `out = (a AND b;` · `y = a OR ;` |
 | Syntax | Reports **all** errors (panic-mode recovery) | two broken lines → two errors |
-| Semantic | Undefined signal | `out = a AND c;` (c never declared) |
+| Semantic | Undefined signal (with a did-you-mean hint) | `y = cary_in;` → *did you mean 'carry_in'?* |
 | Semantic | Used before assignment | `o = w; w = a;` |
 | Semantic | Output assigned twice | `out = a; out = b;` |
 | Semantic | Assignment to an input | `a = 1;` |
@@ -181,7 +196,8 @@ logic-gate-compiler/
 │   │   ├── ir.js           # Phase 4: Three-address code + IR interpreter
 │   │   ├── optimizer.js    # Phase 5: Optimization passes
 │   │   ├── minimizer.js    # Phase 5b: Quine–McCluskey minimization
-│   │   ├── codegen.js      # Phase 6: Verilog, VHDL, C, truth table, gate count
+│   │   ├── techmap.js      # Phase 6a: NAND technology mapping, depth
+│   │   ├── codegen.js      # Phase 6: Verilog, VHDL, C, testbench, truth table
 │   │   └── pipeline.js     # Runs all phases in order
 │   └── ui/                 # The interactive visualizer
 │       ├── app.js          # Wires the editor to the compiler, renders tabs
@@ -189,10 +205,16 @@ logic-gate-compiler/
 │       ├── examples.js     # Sample programs (valid + error cases)
 │       └── style.css
 ├── tests/
-│   └── run_tests.js        # 40 automated tests covering every phase
+│   └── run_tests.js        # 54 automated tests covering every phase
 ├── report/                 # IEEE-format report (LaTeX + PDF)
 ├── docs/
+│   ├── language-spec.md    # Tokens, grammar, semantics, diagnostics
+│   ├── architecture.md     # Design decisions and verification layers
+│   ├── CONTRIBUTIONS.md    # Who built what
 │   └── viva-notes.md       # Quick explanation of each phase for the viva
+├── bin/lgc.js              # Command-line compiler
+├── examples/*.lg           # Example source files for the CLI
+├── scripts/verify-hdl.sh   # Icarus Verilog + gcc verification of every example
 ├── package.json            # npm test / start / build:report
 └── .github/workflows/ci.yml
 ```
@@ -203,12 +225,16 @@ logic-gate-compiler/
 
 - Live compilation as you type (or press **Ctrl/Cmd + Enter**)
 - Pipeline trace showing passed / failed / not reached for each of the six phases; click a phase to see its output
-- Editor with line numbers, error markers and click-to-jump error messages
-- 12 built-in examples: adders, multiplexer, majority, parity, decoder, comparator, an optimization demo and one example for each error type
-- Optimizer change log, plus Quine–McCluskey minimal SOP with a Karnaugh map
-- Target code in Verilog, VHDL and C, with copy and download
+- Editor with line numbers, error markers and click-to-jump error messages; did-you-mean hints for typos
+- 14 built-in examples, from a half adder to a 4-bit ripple-carry adder and a BCD to 7-segment decoder
+- Optimizer change log, critical-path depth and a gate-mix chart
+- Quine–McCluskey minimal SOP with a Karnaugh map
+- Five targets: Verilog, VHDL, C, a NAND-only gate-level netlist and a self-checking testbench, with syntax highlighting, copy and download
 - Interactive simulator: toggle inputs and watch outputs and internal signals
-- Automatic proof that the optimized circuit is equivalent to the original
+- Automatic proof that the optimized and NAND-mapped circuits are equivalent to the original
+- Export the truth table (CSV) and the AST (JSON or Graphviz DOT)
+- Command-line compiler `lgc` with phase dumps and gcc-style errors
+- CI simulates every example's Verilog and NAND netlist in Icarus Verilog
 - Share a program as a link, light and dark themes
 
 ## 🔭 Future scope
@@ -222,7 +248,10 @@ logic-gate-compiler/
 
 | Member | Modules implemented |
 |---|---|
-| Yashi Gupta (lead) | Initial compiler pipeline and visualizer, XNOR in lexer/parser, VHDL and C targets, dark theme, examples, report methodology, README |
-| Vaiditya Tanwar | XNOR in IR/optimizer/codegen, Quine–McCluskey minimizer, complement law + constant-output warning, K-map view, CI/Pages, report abstract/introduction, viva notes |
-| Yash Lunawat | Target-code view (copy/download), simulator, share links, UI redesign, report results |
-| pk15sk30 | Editor gutter and error navigation, extended test suite, npm scripts, pipeline navigation, report contributions/future scope |
+| Yashi Gupta | Lexer, parser, pipeline driver, `lgc` CLI, language spec and architecture docs, README |
+| Vaiditya Tanwar | IR generator and interpreter, optimizer, Quine–McCluskey + K-map, NAND technology mapping, viva notes |
+| Yash Lunawat | UI: phase views, parse tree and circuit diagrams, simulator, themes and redesign, metrics, exports |
+| Prabhat Kumar | Semantic analysis and diagnostics, editor error navigation, examples, test suite, literature review |
+| Rishabh Gusain | Verilog/VHDL/C/testbench generators, Icarus Verilog verification, CI and Pages, syntax highlighting |
+
+See [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md) for the full breakdown.

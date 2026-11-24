@@ -1,4 +1,9 @@
 \documentclass[conference]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular, ItalicFont=lmmono10-italic,
+  BoldFont=lmmonolt10-bold, Scale=0.95]
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -6,35 +11,55 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 
-\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, frame=single,
-  framerule=0.3pt, rulecolor=\color{gray}, breaklines=true, xleftmargin=2pt, xrightmargin=2pt}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fixed, keepspaces=true, flexiblecolumns=false,
+  frame=single, framerule=0.4pt, rulecolor=\color{gray}, breaklines=true,
+  xleftmargin=3pt, xrightmargin=3pt, framexleftmargin=2pt, framexrightmargin=2pt,
+  aboveskip=8pt, belowskip=6pt, abovecaptionskip=2pt, belowcaptionskip=6pt,
+  captionpos=t, showstringspaces=false, upquote=true}
+
+% Start a new row of author blocks (IEEEtran has no built-in command for this).
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
 
 \begin{document}
 
 \title{Logic Gate Compiler: A Six-Phase Compiler for a Boolean Hardware Description Language with Phase-by-Phase Interactive Visualization}
 
 \author{
-\IEEEauthorblockN{Yashi Gupta (Team Lead)}
-\IEEEauthorblockA{yashi.g23csai@nst.rishihood.edu.in}
+\IEEEauthorblockN{Yashi Gupta}
+\IEEEauthorblockA{Batch 2023--27\\
+Rishihood University}
 \and
 \IEEEauthorblockN{Vaiditya Tanwar}
-\IEEEauthorblockA{vaidityatanwar2207@gmail.com}
+\IEEEauthorblockA{Batch 2023--27\\
+Rishihood University}
 \and
 \IEEEauthorblockN{Yash Lunawat}
-\IEEEauthorblockA{Yashlunawat.tech@gmail.com}
+\IEEEauthorblockA{Batch 2023--27\\
+Rishihood University}
+\linebreakand
+\IEEEauthorblockN{Prabhat Kumar}
+\IEEEauthorblockA{Batch 2023--27\\
+Rishihood University}
 \and
-\IEEEauthorblockN{Member 4 (pk15sk30)}
-\IEEEauthorblockA{pk15sk30@gmail.com}
-\and
-\IEEEauthorblockA{\textit{Department of Computer Science and Artificial Intelligence}\\
-Newton School of Technology, Rishihood University}
+\IEEEauthorblockN{Rishabh Gusain}
+\IEEEauthorblockA{Batch 2023--27\\
+Rishihood University}
 }
 
 \maketitle
 
 \input{sections/abstract}
 \input{sections/introduction}
+\input{sections/related}
 \input{sections/methodology}
 \input{sections/results}
 \input{sections/contributions}

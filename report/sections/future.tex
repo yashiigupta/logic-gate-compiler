@@ -3,25 +3,29 @@
   \item \textbf{Multi-bit buses and vectors}, e.g.\ \texttt{INPUT [3:0] a},
         with bit-select and concatenation, lowered to the existing one-bit IR.
   \item \textbf{Sequential logic}: flip-flops, a clock and registers, with a
-        cycle-by-cycle simulator.
-  \item \textbf{Heuristic multi-level minimization} (Espresso-style) for
-        circuits above ten inputs, and technology mapping to NAND-only or
-        NOR-only gate libraries.
-  \item \textbf{More targets}: a structural gate-level netlist, SystemVerilog
-        testbenches generated from the truth table, and BLIF for academic
-        synthesis tools.
+        cycle-by-cycle simulator and waveform view.
+  \item \textbf{Scalable minimization}: Petrick's method for exact covers and
+        Espresso-style heuristics~\cite{brayton1984logic} for functions with more
+        than ten inputs, plus don't-care conditions in the source language.
+  \item \textbf{Richer technology mapping}: NOR-only and AND-INVERTER graph
+        targets, and cost-driven mapping to a small standard-cell library in the
+        style of ABC~\cite{brayton2010abc}.
+  \item \textbf{More targets}: BLIF for academic synthesis tools and a
+        SystemVerilog testbench with assertions.
   \item \textbf{Modules and instantiation}, so a full adder can be reused to
         build a ripple-carry adder.
-  \item \textbf{Static timing estimate} from circuit depth, shown next to the
-        gate count.
+  \item \textbf{Static timing}: per-gate delays and a highlighted critical path
+        in the circuit diagram.
 \end{itemize}
 
 \section{Conclusion}
-The Logic Gate Compiler implements every classical compiler phase for a
-compact boolean language and makes each phase's output visible. A peephole
-optimizer combined with exact Quine--McCluskey minimization reduces circuits
-while an IR interpreter proves equivalence on every input, and the compiler
-emits Verilog, VHDL and C from one intermediate representation. Errors in each
-phase are reported with precise locations and the parser recovers to report all
-of them. Because it runs in a browser with no installation, the tool is also
-suitable for teaching both compiler design and digital logic.
+The Logic Gate Compiler implements every classical compiler phase for a compact
+boolean language and makes the output of each phase visible. A peephole
+optimizer, exact Quine--McCluskey minimization and NAND technology mapping reduce
+circuits, while an IR interpreter proves every transformation correct on all
+inputs. Five back ends share one intermediate representation, and every
+generated circuit is simulated in a real Verilog simulator against a testbench
+the compiler itself produces. Errors in each phase are reported with precise
+locations and the front end recovers to report all of them. Because it runs in a
+browser or from the command line with no installation, the tool is suitable for
+teaching both compiler design and digital logic.

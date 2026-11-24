@@ -2,17 +2,18 @@
 A compiler translates a program written in a source language into an equivalent
 program in a target language. Textbooks describe this as a pipeline of phases:
 lexical, syntax and semantic analysis, intermediate code generation,
-optimization and code generation~\cite{aho2006compilers}. Industrial compilers
-hide these phases behind a single command, which makes it hard for students to
-see what each phase actually produces.
+optimization and code generation~\cite{aho2006compilers,appel2002modern}.
+Industrial compilers hide these phases behind a single command, which makes it
+hard for students to see what each phase actually produces.
 
 Combinational logic is a natural use case for teaching these phases. Its
 semantics are small enough to verify exhaustively with a truth table, yet rich
 enough to need every phase: operator precedence for parsing, scope and
 definite-assignment rules for semantic analysis, temporaries for three-address
-code, and boolean algebra for optimization. The output is also practical:
-the same circuit can be emitted as Verilog~\cite{ieee1364} or
-VHDL~\cite{ieee1076} for synthesis, or as C for simulation.
+code, boolean algebra for optimization, and instruction selection in the form
+of technology mapping. The output is also practical: the same circuit can be
+emitted as Verilog~\cite{ieee1364} or VHDL~\cite{ieee1076} for synthesis, or as
+C for simulation.
 
 \subsection{Problem statement}
 Design and implement a compiler that accepts gate-level boolean equations such as
@@ -22,17 +23,21 @@ and reporting lexical, syntactic and semantic errors with precise locations.
 
 \subsection{Contributions}
 \begin{itemize}
-  \item A six-phase compiler written in plain JavaScript with no dependencies,
-        runnable by opening one HTML file.
-  \item Two-level optimization: a peephole optimizer over TAC run to a fixed
-        point, then exact two-level minimization with
-        Quine--McCluskey~\cite{quine1952,mccluskey1956}.
-  \item Multi-target code generation (Verilog, VHDL, C).
-  \item A phase-by-phase visualizer with an interactive simulator, and an
-        automatic equivalence check between optimized and original code.
+  \item A six-phase compiler in dependency-free JavaScript that runs in the
+        browser and from the command line (\texttt{lgc}).
+  \item Three levels of optimization: a fixed-point peephole optimizer over TAC,
+        exact two-level minimization with
+        Quine--McCluskey~\cite{quine1952,mccluskey1956}, and NAND technology
+        mapping with inverter-pair removal.
+  \item Five code generators from one IR: Verilog, VHDL, C, a NAND netlist and a
+        self-checking testbench.
+  \item A phase-by-phase visualizer with a K-map, circuit diagram, gate-mix chart
+        and live simulator.
+  \item An end-to-end verification flow that simulates every generated circuit in
+        a real Verilog simulator.
 \end{itemize}
 
-The rest of the paper is organised as follows. Section~\ref{sec:method}
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:method}
 describes the language and the architecture of each phase,
 Section~\ref{sec:results} evaluates correctness and optimization,
 Section~\ref{sec:contrib} lists individual contributions and
