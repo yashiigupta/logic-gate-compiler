@@ -14,15 +14,10 @@ jobs:
         with:
           node-version: 20
       - run: npm test
-      - name: Generated C target compiles and runs
-        run: |
-          node -e '
-            const fs = require("fs"), vm = require("vm");
-            const files = ["lexer","parser","semantic","ir","optimizer","minimizer","codegen","pipeline"].map(f => `src/compiler/${f}.js`);
-            const C = vm.runInNewContext(files.map(f => fs.readFileSync(f, "utf8")).join("\n") + ";({ compile })", {});
-            const src = "INPUT a, b, cin; OUTPUT sum, cout; p = a XOR b; sum = p XOR cin; cout = (a AND b) OR (p AND cin);";
-            fs.writeFileSync("fa.c", C.compile(src).output.c);'
-          gcc -Wall -Werror -o fa fa.c && ./fa
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Simulate generated Verilog, NAND netlists and C
+        run: ./scripts/verify-hdl.sh
 
   pages:
     if: github.ref == 'refs/heads/main'

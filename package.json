@@ -7,7 +7,8 @@
     "test": "node tests/run_tests.js",
     "start": "python3 -m http.server 8000",
     "build:report": "cd report && tectonic main.tex",
-    "lgc": "node bin/lgc.js"
+    "lgc": "node bin/lgc.js",
+    "verify:hdl": "./scripts/verify-hdl.sh"
   },
   "engines": {
     "node": ">=16"
